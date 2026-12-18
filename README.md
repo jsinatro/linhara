@@ -25,6 +25,25 @@ npm run build
 O build estático usa `/linhara/` como caminho base para GitHub Pages. O projeto
 não precisa de backend, cadastro ou serviço pago.
 
+## Prévia e publicação
+
+Para testar localmente, execute `npm run dev` ou `npm run preview`. Os
+servidores Vite aceitam somente `localhost` e `127.0.0.1`. Não use
+`allowedHosts: true`; um proxy temporário externo exige autorização específica
+do host antes de ser adicionado à lista.
+
+O workflow `.github/workflows/pages.yml` testa pull requests e, após mudanças
+na `main`, executa `npm ci`, testes, verificação TypeScript e build. Somente a
+pasta `dist` é enviada ao GitHub Pages. O deploy não roda em pull requests.
+
+Antes do primeiro deploy, habilite Pages em **Settings → Pages → Build and
+deployment → Source → GitHub Actions**. Após integrar a alteração e o workflow
+passar, o site ficará em <https://jsinatro.github.io/linhara/>.
+
+O build contém apenas HTML, JavaScript, CSS e recursos estáticos. Os registros
+genealógicos ficam no IndexedDB do navegador e não são incluídos no repositório
+nem enviados pelo workflow.
+
 ## MVP disponível
 
 - Criar um projeto e cadastrar, editar, pesquisar e excluir pessoas com
