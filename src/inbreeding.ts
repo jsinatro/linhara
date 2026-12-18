@@ -57,7 +57,10 @@ export async function calculateInbreeding(project: Project, rootId: string, opti
   const finish = (changes: Partial<InbreedingResult>): InbreedingResult => ({ ...base, ...changes, elapsedMs: Date.now() - started });
   if (options.signal?.aborted) return finish({ reasons: ["cancelled"] });
   if (rootParents.length !== 2) {
-    return finish({ reasons: [rootParents.length > 2 ? "ambiguous-root-parentage" : "two-biological-parents-required"] });
+    return finish({
+      reasons: [rootParents.length > 2 ? "ambiguous-root-parentage" : "two-biological-parents-required"],
+      nonBiologicalLinksIgnored: parentInfo.get(rootId)!.nonBiological.size,
+    });
   }
 
   const order: string[] = [];
@@ -93,9 +96,23 @@ export async function calculateInbreeding(project: Project, rootId: string, opti
   };
 
   await visit(rootId, 0);
-  if (failure) return finish({
-    reasons: [failure], maxDepthReached, ancestorsIncluded: Math.max(0, visited.size - 1), nonBiologicalLinksIgnored,
-  });
+  if (failure) {
+    const included = new Set([...visited, ...active]);
+    let biologicalParentLinks = 0, foundersAssumedUnrelated = 0, missingBiologicalParentSlots = 0;
+    let ignoredLinks = 0;
+    for (const id of included) {
+      const info = parentInfo.get(id)!;
+      biologicalParentLinks += info.biological.length;
+      if (info.biological.length === 0) foundersAssumedUnrelated++;
+      if (info.biological.length === 1) missingBiologicalParentSlots++;
+      ignoredLinks += info.nonBiological.size;
+    }
+    return finish({
+      reasons: [failure], maxDepthReached, ancestorsIncluded: Math.max(0, included.size - 1),
+      biologicalParentLinks, foundersAssumedUnrelated, missingBiologicalParentSlots,
+      nonBiologicalLinksIgnored: Math.max(nonBiologicalLinksIgnored, ignoredLinks),
+    });
+  }
 
   const index = new Map(order.map((id, i) => [id, i]));
   const n = order.length;
