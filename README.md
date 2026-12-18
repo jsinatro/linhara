@@ -36,7 +36,7 @@ O workflow `.github/workflows/pages.yml` testa pull requests e, após mudanças
 na `main`, executa `npm ci`, testes, verificação TypeScript e build. Somente a
 pasta `dist` é enviada ao GitHub Pages. O deploy não roda em pull requests.
 
-Antes do primeiro deploy, habilite Pages em **Settings → Pages → Build and
+Confira a origem do Pages em **Settings → Pages → Build and
 deployment → Source → GitHub Actions**. Após integrar a alteração e o workflow
 passar, o site ficará em <https://jsinatro.github.io/linhara/>.
 
@@ -72,9 +72,9 @@ Consulte [docs/architecture.md](docs/architecture.md) e
 [CONTRIBUTING.md](CONTRIBUTING.md). Consulte [CHANGELOG.md](CHANGELOG.md) para
 o histórico.
 
-Não afirmamos paridade com RootsMagic. A tabela oficial de recursos gratuitos e
-pagos do RootsMagic Essentials 12 ainda precisa ser verificada antes de
-qualquer comparação.
+Consulte o [roteiro de conferência](docs/publishing.md) e a
+[comparação oficial do RootsMagic Essentials](https://www.rootsmagic.com/rootsmagic/essentials).
+A referência funcional não implica paridade com o RootsMagic 12.
 
 ## Licença
 
