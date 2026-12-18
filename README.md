@@ -102,6 +102,10 @@ do workflow **Navegação genealógica · Chromium**.
 
 Em **Ancestrais comuns**, selecione duas pessoas para enumerar ancestrais compartilhados e caminhos familiares registrados. Os resultados exibem IDs, profundidade, tipo de filiação e fontes/citações disponíveis. A busca não deduz parentesco por sobrenome nem altera registros. Há limites de profundidade, resultados, caminhos, expansões e tempo, além de cancelamento.
 
+## Colapso de pedigree (etapa 7)
+
+Em **Colapso de pedigree**, escolha uma pessoa e uma profundidade para contar, por geração, posições ancestrais, pessoas distintas, repetições e posições desconhecidas. A tabela informa os denominadores absolutos, sem percentuais de cobertura. A visualização usa barras para a quantidade de pessoas distintas. O cálculo percorre vínculos registrados, incluindo filiação biológica, adotiva e desconhecida, e preserva IDs repetidos em caminhos diferentes.
+
 ## GEDCOM 5.5.1
 
 Em **Importar e Exportar**, salve primeiro o backup JSON. **Importar GEDCOM**

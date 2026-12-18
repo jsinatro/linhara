@@ -4,6 +4,8 @@ import { esc } from "./html.ts";
 import { renderSources, readEvidence, deleteEvidence } from "./sources.ts";
 import { findCommonAncestors } from "./kinship.ts";
 import { renderKinship, renderKinshipResults } from "./kinship-ui.ts";
+import { analyzePedigree } from "./pedigree.ts";
+import { renderPedigree, renderPedigreeResults } from "./pedigree-ui.ts";
 import {
   addChild,
   addFamily,
@@ -33,6 +35,7 @@ type View =
   | "families"
   | "tree"
   | "kinship"
+  | "pedigree"
   | "sources"
   | "search"
   | "endogamy"
@@ -46,6 +49,7 @@ const navigation: { id: View; label: string; icon: string }[] = [
   { id: "families", label: "Famílias", icon: "⌘" },
   { id: "tree", label: "Árvore", icon: "⌁" },
   { id: "kinship", label: "Ancestrais comuns", icon: "⇄" },
+  { id: "pedigree", label: "Colapso de pedigree", icon: "⌘" },
   { id: "sources", label: "Fontes", icon: "▤" },
   { id: "search", label: "Pesquisa", icon: "⌕" },
   { id: "endogamy", label: "Endogamia", icon: "◈" },
@@ -64,6 +68,7 @@ let query = "";
 let saveState = "Carregando dados locais…";
 let saving = false;
 let kinshipController: AbortController | undefined;
+let pedigreeController: AbortController | undefined;
 
 function notify(message: string, isError = false): void {
   const status = document.querySelector<HTMLElement>("#status");
@@ -313,6 +318,8 @@ function content(): string {
       return renderTree();
     case "kinship":
       return renderKinship(project!);
+    case "pedigree":
+      return renderPedigree(project!);
     case "search":
       return renderSearch();
     case "backup":
@@ -530,6 +537,11 @@ function handleClick(event: Event): void {
     }
     return;
   }
+  if (target.closest("[data-pedigree-cancel]")) {
+    pedigreeController?.abort();
+    notify("Solicitação de cancelamento enviada.");
+    return;
+  }
   if (target.closest("[data-kin-cancel]")) {
     kinshipController?.abort();
     notify("Solicitação de cancelamento enviada.");
@@ -597,6 +609,24 @@ root.addEventListener("submit", async (event) => {
         if (kinshipController !== controller) return;
         if (resultPanel) resultPanel.innerHTML = renderKinshipResults(project, result);
       } finally { if (kinshipController === controller) { kinshipController = undefined; if (cancel) cancel.disabled = true; } }
+      return;
+    }
+    if (form.id === "pedigree-form") {
+      pedigreeController?.abort();
+      const controller = new AbortController();
+      pedigreeController = controller;
+      const data = new FormData(form);
+      const panel = document.querySelector<HTMLElement>("#pedigree-results");
+      const cancel = form.querySelector<HTMLButtonElement>("[data-pedigree-cancel]");
+      if (panel) panel.innerHTML = '<p class="muted" role="status">Contando posições ancestrais…</p>';
+      if (cancel) cancel.disabled = false;
+      try {
+        const result = await analyzePedigree(project, String(data.get("rootId") ?? ""), { maxDepth: Number(data.get("maxDepth")), signal: controller.signal });
+        if (pedigreeController !== controller) return;
+        if (panel) panel.innerHTML = renderPedigreeResults(result);
+      } finally {
+        if (pedigreeController === controller) { pedigreeController = undefined; if (cancel) cancel.disabled = true; }
+      }
       return;
     }
     if (form.id === "evidence-form") {
