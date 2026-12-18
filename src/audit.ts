@@ -19,21 +19,21 @@ const day = (y:number,m=0,d=1) => Date.UTC(y,m,d)/DAY;
 const yearRange = (y:number):DateRange => ({min:day(y),max:day(y+1)-1,kind:"year"});
 
 export function parseGenealogicalDate(value:string):DateRange|null {
-  const text=value.trim().toUpperCase().replace(/[.,]/g," ").replace(/\\s+/g," ");
+  const text=value.trim().toUpperCase().replace(/[.,]/g," ").replace(/\s+/g," ");
   if(!text)return null;
-  let m=text.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  let m=text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if(m){const y=+m[1],mo=+m[2],d=+m[3],t=Date.UTC(y,mo-1,d),v=new Date(t);if(v.getUTCFullYear()!==y||v.getUTCMonth()!==mo-1||v.getUTCDate()!==d)return null;return {min:t/DAY,max:t/DAY,kind:"exact"};}
-  m=text.match(/^(\\d{4})$/); if(m)return yearRange(+m[1]);
-  m=text.match(/^(?:ABT|ABOUT|CIRCA|CA|C|CERCA DE|APROX)\\s+(\\d{4})$/); if(m)return yearRange(+m[1]);
-  m=text.match(/^(?:BEF|BEFORE|ANTES DE)\\s+(\\d{4})$/); if(m)return {min:day(1),max:day(+m[1])-1,kind:"range"};
-  m=text.match(/^(?:AFT|AFTER|DEPOIS DE)\\s+(\\d{4})$/); if(m)return {min:day(+m[1]+1),max:day(9999,11,31),kind:"range"};
-  m=text.match(/^(?:BET|BETWEEN|ENTRE)\\s+(\\d{4})\\s+(?:AND|TO|E)\\s+(\\d{4})$/);
+  m=text.match(/^(\d{4})$/); if(m)return yearRange(+m[1]);
+  m=text.match(/^(?:ABT|ABOUT|CIRCA|CA|C|CERCA DE|APROX)\s+(\d{4})$/); if(m)return yearRange(+m[1]);
+  m=text.match(/^(?:BEF|BEFORE|ANTES DE)\s+(\d{4})$/); if(m)return {min:day(1),max:day(+m[1])-1,kind:"range"};
+  m=text.match(/^(?:AFT|AFTER|DEPOIS DE)\s+(\d{4})$/); if(m)return {min:day(+m[1]+1),max:day(9999,11,31),kind:"range"};
+  m=text.match(/^(?:BET|BETWEEN|ENTRE)\s+(\d{4})\s+(?:AND|TO|E)\s+(\d{4})$/);
   if(m){const a=+m[1],b=+m[2];return a<=b?{min:day(a),max:day(b+1)-1,kind:"range"}:null;}
-  m=text.match(/^(\\d{1,2})\\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\\s+(\\d{4})$/);
+  m=text.match(/^(\d{1,2})\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(\d{4})$/);
   if(m){const d=+m[1],mo=MONTHS[m[2]],y=+m[3],t=Date.UTC(y,mo,d),v=new Date(t);if(v.getUTCFullYear()!==y||v.getUTCMonth()!==mo||v.getUTCDate()!==d)return null;return {min:t/DAY,max:t/DAY,kind:"exact"};}
   return null;
 }
-function normalize(s:string):string{return s.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g," ").trim();}
+function normalize(s:string):string{return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g," ").trim();}
 function issueId(code:string,type:string,id:string,related:string[]):string{return [code,type,id,...related].join(":");}
 
 export function auditProject(project:Project):AuditReport {
