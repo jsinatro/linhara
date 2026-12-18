@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createProject, type Project, type Person, type Family, type ChildRelationship } from "../src/model.ts";
+import { calculateInbreeding } from "../src/inbreeding.ts";
+
+const person = (id: string): Person => ({ id, givenNames: id, surname: "Teste", sex: "unknown", birthDate: "", birthPlace: "", deathDate: "", deathPlace: "", notes: "" });
+const family = (id: string, partners: string[], children: [string, ChildRelationship][]): Family => ({ id, label: id, partners, children: children.map(([personId, relationship]) => ({ personId, relationship })) });
+const project = (ids: string[], families: Family[]): Project => ({ ...createProject("Teste sintético"), people: ids.map(person), families });
+
+function cousinParents(degree: 1 | 2): Project {
+  const ids = ["root", "P", "Q", "Psp", "Qsp", "S1", "S2", "G1", "G2", "H1", "H2", "A1", "A2", "B1", "B2"];
+  const f: Family[] = [];
+  if (degree === 1) {
+    f.push(family("grandparents", ["G1", "G2"], [["S1", "biological"], ["S2", "biological"]]));
+    f.push(family("p-parents", ["S1", "A1"], [["P", "biological"]]));
+    f.push(family("q-parents", ["S2", "B1"], [["Q", "biological"]]));
+  } else {
+    f.push(family("great-grandparents-1", ["H1", "H2"], [["A1", "biological"], ["A2", "biological"]]));
+    f.push(family("great-grandparents-2", ["H1", "H2"], [["B1", "biological"], ["B2", "biological"]]));
+    f.push(family("grandparents-1", ["A1", "A2"], [["S1", "biological"]]));
+    f.push(family("grandparents-2", ["B1", "B2"], [["S2", "biological"]]));
+    f.push(family("great-great-1", ["S1", "Psp"], [["P", "biological"]]));
+    f.push(family("great-great-2", ["S2", "Qsp"], [["Q", "biological"]]));
+  }
+  f.push(family("root", ["P", "Q"], [["root", "biological"]]));
+  return project(ids, f);
+}
+
+test("primos de primeiro grau: F = 1/16", async () => {
+  const result = await calculateInbreeding(cousinParents(1), "root", { maxDepth: 8 });
+  assert.ok(result.coefficient !== null);
+  assert.ok(Math.abs(result.coefficient - 1 / 16) < 1e-12, String(result.coefficient));
+});
+
+test("primos de segundo grau: F = 1/64", async () => {
+  const result = await calculateInbreeding(cousinParents(2), "root", { maxDepth: 8 });
+  assert.ok(result.coefficient !== null);
+  assert.ok(Math.abs(result.coefficient - 1 / 64) < 1e-12, String(result.coefficient));
+});
+
+test("ancestral já endogâmico entra no cálculo por A[i,i]", async () => {
+  const ids = ["root", "P", "Q", "X", "S1", "S2", "M1", "M2", "G1", "G2"];
+  const families = [
+    family("shared-grandparents", ["G1", "G2"], [["S1", "biological"], ["S2", "biological"]]),
+    family("cousin-union", ["S1", "S2"], [["X", "biological"]]),
+    family("x-child-1", ["X", "M1"], [["P", "biological"]]),
+    family("x-child-2", ["X", "M2"], [["Q", "biological"]]),
+    family("root-union", ["P", "Q"], [["root", "biological"]]),
+  ];
+  const result = await calculateInbreeding(project(ids, families), "root");
+  assert.ok(result.coefficient !== null);
+  assert.ok(Math.abs(result.coefficient - 17 / 128) < 1e-12, String(result.coefficient));
+});
+
+test("fundadores presumidos não aparentados produzem F zero condicional", async () => {
+  const p = project(["root", "p", "q"], [family("r", ["p", "q"], [["root", "biological"]])]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, 0);
+  assert.equal(result.status, "conditional");
+  assert.equal(result.foundersAssumedUnrelated, 2);
+});
+
+test("sem dois genitores biológicos, não há coeficiente", async () => {
+  const p = project(["root", "p", "adopter"], [
+    family("r", ["p"], [["root", "biological"]]),
+    family("adopt", ["adopter"], [["root", "adoptive"]]),
+  ]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, null);
+  assert.ok(result.reasons.includes("two-biological-parents-required"));
+  assert.equal(result.nonBiologicalLinksIgnored, 0);
+});
+
+test("mais de dois possíveis genitores biológicos torna o caso ambíguo", async () => {
+  const p = project(["root", "a", "b", "c"], [family("r", ["a", "b", "c"], [["root", "biological"]])]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, null);
+  assert.ok(result.reasons.includes("ambiguous-root-parentage"));
+});
+
+test("pais repetidos em núcleos distintos são deduplicados por ID", async () => {
+  const p = project(["root", "a", "b"], [
+    family("r1", ["a", "b"], [["root", "biological"]]),
+    family("r2", ["a", "b"], [["root", "biological"]]),
+  ]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, 0);
+  assert.equal(result.biologicalParentLinks, 2);
+});
+
+test("limite de profundidade impede coeficiente incompleto", async () => {
+  const result = await calculateInbreeding(cousinParents(1), "root", { maxDepth: 1 });
+  assert.equal(result.coefficient, null);
+  assert.ok(result.reasons.includes("depth-limit"));
+});
+
+test("vínculos adotivos e desconhecidos não entram na matriz", async () => {
+  const p = project(["root", "p", "q", "adoptive", "unknown"], [
+    family("bio", ["p", "q"], [["root", "biological"]]),
+    family("adopt", ["adoptive"], [["p", "adoptive"]]),
+    family("unknown", ["unknown"], [["q", "unknown"]]),
+  ]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, 0);
+  assert.equal(result.nonBiologicalLinksIgnored, 2);
+});
+
+test("referência inexistente é rejeitada e cancelamento é informado", async () => {
+  const p = project(["root", "p", "q"], [family("r", ["p", "q"], [["root", "biological"]])]);
+  await assert.rejects(calculateInbreeding(p, "missing"), /existente/);
+  const controller = new AbortController();
+  controller.abort();
+  const result = await calculateInbreeding(p, "root", { signal: controller.signal });
+  assert.equal(result.coefficient, null);
+  assert.ok(result.reasons.includes("cancelled"));
+});
