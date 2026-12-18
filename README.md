@@ -2,8 +2,7 @@
 
 Aplicação web gratuita, local-first e em português para construir genealogias
 com privacidade. Este primeiro MVP oferece cadastro de pessoas, famílias,
-relações e backup local. GEDCOM e análises matemáticas estão planejados para
-entregas posteriores e não são declarados como concluídos.
+relações, fontes, backup local e [intercâmbio parcial GEDCOM 5.5.1](docs/gedcom.md).
 
 ## Executar
 
@@ -76,8 +75,16 @@ As avaliações são manuais e podem divergir. Nenhum documento é enviado ou
 consultado. O backup JSON inclui as referências, citações e notas.
 
 As telas de Endogamia e Auditoria indicam claramente que estão em
-desenvolvimento. GEDCOM, árvore gráfica navegável e análises
+desenvolvimento. Árvore gráfica navegável e análises
 genealógicas não estão incluídos no MVP.
+
+## GEDCOM 5.5.1
+
+Em **Importar e Exportar**, salve primeiro o backup JSON. **Importar GEDCOM**
+abre uma prévia e permite baixar o relatório antes de substituir o projeto.
+Não há mesclagem. A opção **Exportar GEDCOM** gera uma cópia UTF-8.
+Consulte o [subconjunto, as extensões e os limites](docs/gedcom.md).
+Arquivos 5.5 e 7.0 são recusados.
 
 ## Privacidade e dados
 

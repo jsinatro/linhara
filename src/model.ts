@@ -12,6 +12,10 @@ export interface LifeEvent {
 }
 
 export interface Person {
+  birthNotes?: string;
+  deathNotes?: string;
+  birthRecorded?: boolean;
+  deathRecorded?: boolean;
   alternateNames?: string[];
   events?: LifeEvent[];
   id: string;
@@ -275,6 +279,10 @@ export function validateProject(value: unknown): string[] {
     }
     if (!validEvents(person.events)) errors.push("Eventos pessoais inválidos ou repetidos.");
     if (
+      (person.birthNotes !== undefined && typeof person.birthNotes !== "string") ||
+      (person.deathNotes !== undefined && typeof person.deathNotes !== "string") ||
+      (person.birthRecorded !== undefined && typeof person.birthRecorded !== "boolean") ||
+      (person.deathRecorded !== undefined && typeof person.deathRecorded !== "boolean") ||
       typeof person.givenNames !== "string" ||
       typeof person.surname !== "string" ||
       typeof person.sex !== "string" ||

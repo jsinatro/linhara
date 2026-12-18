@@ -7,7 +7,7 @@ export interface Source {
   notes: string;
 }
 
-export const ratings = ["Documentada", "Inferida", "Contestada", "Sem fonte"] as const;
+export const ratings = ["Documentada", "Inferida", "Contestada", "Não avaliada", "Sem fonte"] as const;
 export type Target =
   | ["person" | "birth" | "death" | "family", string]
   | ["personEvent" | "familyEvent" | "partner" | "child", string, string];

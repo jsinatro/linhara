@@ -232,3 +232,9 @@ h1, h2, h3, h4 { font-family: "Segoe UI", sans-serif; }
 .evidence-item p { white-space: pre-wrap; }
 .evidence-item .form-actions { margin-top: 12px; }
 .evidence select:disabled { opacity: .55; }
+
+.ged-panel { min-width: 0; }
+.ged-panel .file-button { margin: 0; }
+#ged-report { font-size: 13px; overflow-wrap: anywhere; }
+#ged-report pre { max-height: 32vh; overflow: auto; white-space: pre-wrap; background: var(--surface-muted); padding: 12px; line-height: 1.6; }
+.setup-panel { min-width: 0; }

@@ -1,0 +1,72 @@
+0 HEAD
+1 SOUR Teste
+1 SUBM @U1@
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @U1@ SUBM
+1 NAME Teste sintético
+0 @I1@ INDI
+1 NAME João /Exemplo/
+2 GIVN João
+2 SURN Exemplo
+1 NAME João /Alternativo/
+1 SEX M
+1 BIRT
+2 DATE ABT 1870
+2 PLAC Vila Fictícia, Brasil
+2 NOTE Registro incompleto
+2 SOUR @S1@
+3 PAGE Livro 1, folha 22
+3 NOTE Transcrição
+1 DEAT Y
+1 NOTE @N1@
+1 FAMS @F1@
+1 FAMS @F2@
+0 @I2@ INDI
+1 NAME Léa /Teste/
+1 SEX F
+1 FAMS @F1@
+1 SOUR @S1@
+0 @I3@ INDI
+1 NAME Ana /Exemplo/
+1 SEX F
+1 FAMC @F1@
+2 PEDI adopted
+1 FAMC @F2@
+2 PEDI birth
+1 BAPM
+2 DATE 9 JUL 1901
+2 PLAC Lugar A
+2 SOUR @S1@
+1 EVEN
+2 TYPE Visita
+2 NOTE Duas
+3 CONT linhas
+0 @I4@ INDI
+1 NAME B /Sem Tipo/
+1 FAMC @F2@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 MARR
+2 DATE BEF 1900
+2 PLAC Lugar B
+2 SOUR @S1@
+1 NOTE União fictícia
+1 SOUR @S1@
+0 @F2@ FAM
+1 HUSB @I1@
+1 CHIL @I3@
+1 CHIL @I4@
+0 @N1@ NOTE contato@@exemplo.
+1 CONC invalid
+1 CONT segunda linha
+0 @S1@ SOUR
+1 TITL Livro de
+2 CONT registros
+1 PUBL Arquivo fictício
+1 NOTE Não consultar
+0 TRLR
