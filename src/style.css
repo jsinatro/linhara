@@ -222,3 +222,13 @@ h1, h2, h3, h4 { font-family: "Segoe UI", sans-serif; }
 .family-card { overflow-wrap: anywhere; }
 .family-card .form-actions { margin-top: 14px; }
 .field select { min-width: 0; }
+
+.evidence .panel { min-width: 0; }
+.evidence form { display: grid; gap: 14px; }
+.evidence .section-heading { flex-wrap: wrap; gap: 8px; }
+.evidence-item { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+.evidence-item strong, .evidence-item small { display: block; margin: 5px 0; }
+.evidence-item span { color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 3px 6px; font-size: 12px; }
+.evidence-item p { white-space: pre-wrap; }
+.evidence-item .form-actions { margin-top: 12px; }
+.evidence select:disabled { opacity: .55; }

@@ -1,3 +1,5 @@
+import { esc } from "./html.ts";
+import { renderSources, readEvidence, deleteEvidence } from "./sources.ts";
 import {
   addChild,
   addFamily,
@@ -54,17 +56,6 @@ let view: View = "home";
 let query = "";
 let saveState = "Carregando dados locais…";
 let saving = false;
-
-const esc = (value: string): string =>
-  value.replace(/[&<>"']/g, (char) =>
-    ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    })[char] ?? char,
-  );
 
 function notify(message: string, isError = false): void {
   const status = document.querySelector<HTMLElement>("#status");
@@ -323,7 +314,7 @@ function content(): string {
     case "settings":
       return renderSettings();
     case "sources":
-      return renderPlaceholder("Fontes e evidências", "O cadastro de fontes, citações e evidências será implementado em uma próxima entrega.");
+      return renderSources(project!);
     case "endogamy":
       return renderPlaceholder("Análise de endogamia", "A análise matemática ainda não está disponível. Nenhuma conclusão de parentesco é inferida por sobrenomes.");
     case "audit":
@@ -379,7 +370,26 @@ function readPersonForm(form: HTMLFormElement): { id: string; fields: PersonFiel
   };
 }
 
-root.addEventListener("click", (event) => {
+root.addEventListener("input", event => {
+  const field = event.target as HTMLInputElement;
+  if (field.matches("[data-filter-evidence]")) {
+    root.querySelector<HTMLButtonElement>("[data-clear-filter]")!.hidden = true;
+    const term = field.value.trim().toLocaleLowerCase("pt-BR");
+    root.querySelectorAll<HTMLElement>("[data-citation]").forEach(row => {
+      row.hidden = !row.textContent?.toLocaleLowerCase("pt-BR").includes(term);
+    });
+  }
+});
+
+root.addEventListener("click", event => {
+  try {
+    handleClick(event);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : "Não foi possível concluir a alteração.", true);
+  }
+});
+
+function handleClick(event: Event): void {
   const target = event.target as HTMLElement;
   const go = target.closest<HTMLElement>("[data-go]")?.dataset.go as
     | View
@@ -392,6 +402,32 @@ root.addEventListener("click", (event) => {
     query = "";
     render();
     document.querySelector<HTMLElement>("h1")?.focus();
+    return;
+  }
+  const usage = target.closest<HTMLElement>("[data-usage], [data-clear-filter]");
+  if (usage) {
+    const id = usage.dataset.usage;
+    const filter = document.querySelector<HTMLInputElement>("[data-filter-evidence]")!;
+    filter.value = "";
+    document.querySelector<HTMLButtonElement>("[data-clear-filter]")!.hidden = !id;
+    document.querySelectorAll<HTMLElement>("[data-citation]").forEach(row => {
+      row.hidden = Boolean(id && row.dataset.citation !== id);
+    });
+    filter.focus();
+    return;
+  }
+  const editor = target.closest<HTMLElement>("button[data-mode]");
+  if (project && editor) {
+    const { mode, id, chosen } = editor.dataset;
+    notify("");
+    document.querySelector(".page-content")!.innerHTML = renderSources(project, mode, id, chosen);
+    document.querySelector<HTMLElement>("#evidence-form :is(input, select)")?.focus();
+    return;
+  }
+  const remove = target.closest<HTMLElement>("[data-remove-source], [data-remove-citation]");
+  if (project && remove) {
+    const next = deleteEvidence(project, remove);
+    if (next) void commitProject(next);
     return;
   }
   const addEvent = target.closest("[data-add-event]");
@@ -497,7 +533,7 @@ root.addEventListener("click", (event) => {
       void commitProject(createProject(name), "home");
     }
   }
-});
+}
 
 root.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -510,6 +546,10 @@ root.addEventListener("submit", async (event) => {
       return;
     }
     if (!project) return;
+    if (form.id === "evidence-form") {
+      await commitProject(readEvidence(project, form));
+      return;
+    }
     if (form.id === "person-form") {
       const { id, fields } = readPersonForm(form);
       if (await commitProject(id ? updatePerson(project, id, fields) : addPerson(project, fields))) {
@@ -568,6 +608,10 @@ root.addEventListener("submit", async (event) => {
 
 root.addEventListener("change", async (event) => {
   const input = event.target as HTMLInputElement;
+  if (input.matches("#evidence-form [name=rating]")) {
+    document.querySelector<HTMLSelectElement>("#evidence-form [name=sourceId]")!.disabled = input.value === "Sem fonte";
+    return;
+  }
   if (input.id !== "restore-file" || !input.files?.[0] || saving) return;
   try {
     const text = await input.files[0].text();
