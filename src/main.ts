@@ -1,3 +1,4 @@
+import { gedcomPanel, previewImport, previewExport } from "./gedcom/panel.ts";
 import { esc } from "./html.ts";
 import { renderSources, readEvidence, deleteEvidence } from "./sources.ts";
 import {
@@ -169,6 +170,8 @@ function personForm(person?: Person): string {
     <label class="field"><span>Nascimento — localidade</span><input name="birthPlace" maxlength="160" value="${value("birthPlace")}" /></label>
     <label class="field"><span>Falecimento — data ou texto aproximado</span><input name="deathDate" maxlength="120" value="${value("deathDate")}" /></label>
     <label class="field"><span>Falecimento — localidade</span><input name="deathPlace" maxlength="160" value="${value("deathPlace")}" /></label>
+    ${person?.birthNotes || person?.birthRecorded ? `<label class="field field-wide"><span>Nascimento · notas do registro${person.birthRecorded ? " (informado no GEDCOM)" : ""}</span><textarea name="birthNotes">${value("birthNotes")}</textarea></label>` : ""}
+    ${person?.deathNotes || person?.deathRecorded ? `<label class="field field-wide"><span>Falecimento · notas do registro${person.deathRecorded ? " (informado no GEDCOM)" : ""}</span><textarea name="deathNotes">${value("deathNotes")}</textarea></label>` : ""}
     <label class="field field-wide"><span>Notas</span><textarea name="notes" rows="3" maxlength="4000">${value("notes")}</textarea></label>
     ${eventEditor(person?.events)}
     <div class="form-actions field-wide"><button class="button button-primary" type="submit">${person ? "Salvar alterações" : "Adicionar pessoa"}</button>${person ? `<button class="button button-secondary" type="button" data-cancel-edit>Cancelar</button>` : ""}</div>
@@ -276,7 +279,8 @@ function renderBackup(): string {
     <div class="notice notice-info"><strong>Este arquivo pode conter dados pessoais.</strong><span>Guarde-o em local seguro. Nenhum dado é enviado a um servidor.</span></div>
     <div class="backup-actions"><button class="button button-primary" data-export>Exportar backup JSON</button>
       <label class="button button-secondary file-button">Restaurar backup JSON<input id="restore-file" type="file" accept="application/json,.json" /></label></div>
-    <p class="muted">A restauração substitui o projeto aberto somente após validação e confirmação. Arquivos GEDCOM não são suportados nesta versão.</p>
+    <p class="muted">A restauração substitui o projeto aberto somente após validação e confirmação.</p>
+    ${gedcomPanel(true)}
   </section>`;
 }
 
@@ -325,7 +329,7 @@ function content(): string {
 function render(): void {
   if (!project) {
     root!.innerHTML = `<main class="setup-screen"><div id="status" class="status-message" role="alert"></div><section class="panel setup-panel"><p class="eyebrow">LINHARA · PRIMEIRO PROJETO</p><h1>Comece sua genealogia</h1><p>Seu projeto será salvo apenas neste navegador.</p><form id="first-project-form"><label class="field"><span>Nome do projeto</span><input name="name" required maxlength="120" value="Minha genealogia" /></label><button class="button button-primary" type="submit">Criar projeto</button></form>
-    <label class="button button-secondary file-button">Restaurar backup JSON<input id="restore-file" type="file" accept="application/json,.json" /></label></section></main>`;
+    <label class="button button-secondary file-button">Restaurar backup JSON<input id="restore-file" type="file" accept="application/json,.json" /></label>${gedcomPanel(false)}</section></main>`;
     return;
   }
   const active = navigation.find((item) => item.id === view)!;
@@ -361,6 +365,8 @@ function readPersonForm(form: HTMLFormElement): { id: string; fields: PersonFiel
       givenNames: String(data.get("givenNames") ?? "").trim(),
       surname: String(data.get("surname") ?? "").trim(),
       sex: String(data.get("sex") ?? "unknown") as Person["sex"],
+      birthNotes: String(data.get("birthNotes") ?? ""),
+      deathNotes: String(data.get("deathNotes") ?? ""),
       birthDate: String(data.get("birthDate") ?? "").trim(),
       birthPlace: String(data.get("birthPlace") ?? "").trim(),
       deathDate: String(data.get("deathDate") ?? "").trim(),
@@ -509,6 +515,10 @@ function handleClick(event: Event): void {
     try { localStorage.setItem("linhara-theme", next); } catch { notify("Tema aplicado somente nesta aba."); }
     return;
   }
+  if (target.closest("[data-ged-export]") && project) {
+    previewExport(project);
+    return;
+  }
   if (target.closest("[data-export]") && project) {
     const blob = new Blob([JSON.stringify(project, null, 2)], {
       type: "application/json",
@@ -610,6 +620,14 @@ root.addEventListener("change", async (event) => {
   const input = event.target as HTMLInputElement;
   if (input.matches("#evidence-form [name=rating]")) {
     document.querySelector<HTMLSelectElement>("#evidence-form [name=sourceId]")!.disabled = input.value === "Sem fonte";
+    return;
+  }
+  if (input.id === "ged-file" && input.files?.[0] && !saving) {
+    const file = input.files[0];
+    input.value = "";
+    await previewImport(file, project, async next => {
+      if (await commitProject(next, "home")) notify("GEDCOM importado e salvo neste navegador.");
+    });
     return;
   }
   if (input.id !== "restore-file" || !input.files?.[0] || saving) return;
