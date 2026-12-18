@@ -1,0 +1,59 @@
+# Arquitetura inicial
+
+## Princípios
+
+- **Local-first:** IndexedDB é a única persistência. Não há backend, conta,
+  telemetria ou sincronização externa.
+- **Grafo, não árvore:** pessoas têm IDs estáveis e famílias apontam para esses
+  registros. Uma pessoa pode participar de várias famílias sem duplicação.
+- **Integridade antes de análise:** operações de domínio validam identificadores,
+  referências e ciclos ancestrais antes de persistir.
+- **Evolução explícita:** a versão do documento e a do banco são versionadas.
+  Mudanças incompatíveis exigem migração, nunca descarte silencioso.
+
+## Camadas
+
+- `src/model.ts`: tipos, operações de domínio, validação e leitura de backup.
+- `src/storage.ts`: adaptador IndexedDB isolado da interface.
+- `src/main.ts`: interface e interações; salvamento automático local.
+- `src/style.css`: temas, responsividade e preferência por movimento reduzido.
+- `tests/`: testes determinísticos com grafos sintéticos.
+
+Vite serve e empacota a aplicação; TypeScript valida tipos. Não foi adotado um
+framework de UI: elementos HTML nativos são suficientes para esta primeira
+entrega e evitam runtime adicional. O build estático usa `/linhara/` para Pages.
+
+## Modelo do MVP
+
+`Project` contém pessoas e famílias. Uma família agrupa zero ou mais parceiros
+e filiações para filhos; cada filiação é `biological`, `adoptive` ou `unknown`.
+Esse formato admite uniões múltiplas, dados de parceria incompletos e um mesmo
+indivíduo em diferentes linhagens. O MVP ainda não modela eventos, locais
+normalizados, fontes, citações ou mídias; notas pertencem à pessoa.
+
+Datas são texto livre para permitir aproximações sem inventar precisão. Não são
+interpretadas como datas cronológicas e não devem alimentar cálculos.
+
+## Persistência e migrações
+
+Banco `linhara-local`, versão 1, store `projects`. O registro tem uma chave
+interna separada do ID original do projeto. `onupgradeneeded` cria o store em
+instalação nova; alterações estruturais futuras devem elevar a versão, migrar
+compativelmente e adicionar testes de migração. Falhas de leitura ou escrita
+são apresentadas à pessoa usuária.
+
+Backup JSON contém o projeto completo e `schemaVersion`. Restauração valida o
+esquema e as referências antes da confirmação de substituição. GEDCOM não é
+aceito nesta entrega.
+
+## Limites e próximos módulos
+
+Esta versão não oferece GEDCOM, fontes, auditoria, visualização navegável de
+grandes árvores ou análise matemática de endogamia. O motor de grafos futuro
+deverá ser independente da UI e documentar cobertura, premissas e limites antes
+de produzir coeficientes. Nenhuma inferência genética pode ser apresentada como
+medição de DNA.
+
+Não há alegação de paridade com RootsMagic. A tabela oficial de recursos
+gratuitos e pagos da versão 12 ainda precisa ser verificada antes de qualquer
+comparação.

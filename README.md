@@ -1,1 +1,62 @@
-# linhara
+# Linhara
+
+Aplicação web gratuita, local-first e em português para construir genealogias
+com privacidade. Este primeiro MVP oferece cadastro de pessoas, famílias,
+relações e backup local. GEDCOM e análises matemáticas estão planejados para
+entregas posteriores e não são declarados como concluídos.
+
+## Executar
+
+Requisitos: Node.js 22+ e npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Validação e build:
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+O build estático usa `/linhara/` como caminho base para GitHub Pages. O projeto
+não precisa de backend, cadastro ou serviço pago.
+
+## MVP disponível
+
+- Criar um projeto e cadastrar, editar, pesquisar e excluir pessoas com
+  confirmação.
+- Registrar múltiplas famílias, parceiros opcionais e filiação biológica,
+  adotiva ou desconhecida.
+- Salvar automaticamente no IndexedDB deste navegador.
+- Exportar/restaurar backup JSON após validação e confirmação.
+- Visualizar núcleos familiares, usar tema claro/escuro e telas responsivas.
+
+As telas de Fontes, Endogamia e Auditoria indicam claramente que estão em
+desenvolvimento. GEDCOM, árvore gráfica navegável, eventos, fontes e análises
+genealógicas não estão incluídos no MVP.
+
+## Privacidade e dados
+
+O Linhara não envia dados a servidores e não possui conta ou telemetria.
+Registros permanecem no navegador e dispositivo usados. Limpar os dados do
+navegador pode removê-los; exporte backups regulares e proteja os arquivos, que
+podem conter dados pessoais. Restauração substitui o projeto atual após
+confirmação.
+
+## Arquitetura e contribuição
+
+Consulte [docs/architecture.md](docs/architecture.md) e
+[CONTRIBUTING.md](CONTRIBUTING.md). Consulte [CHANGELOG.md](CHANGELOG.md) para
+o histórico.
+
+Não afirmamos paridade com RootsMagic. A tabela oficial de recursos gratuitos e
+pagos do RootsMagic Essentials 12 ainda precisa ser verificada antes de
+qualquer comparação.
+
+## Licença
+
+MIT; consulte [LICENSE](LICENSE).
