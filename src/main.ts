@@ -49,7 +49,7 @@ let project: Project | undefined;
 let view: View = "home";
 let query = "";
 let saveState = "Carregando dados locais…";
-let saveTimer: number | undefined;
+let saving = false;
 
 const esc = (value: string): string =>
   value.replace(/[&<>"']/g, (char) =>
@@ -69,29 +69,36 @@ function notify(message: string, isError = false): void {
   status.dataset.error = String(isError);
 }
 
-function scheduleSave(): void {
-  if (!project) return;
-  saveState = "Alterações pendentes…";
+async function commitProject(next: Project, destination = view): Promise<boolean> {
+  if (saving) return false;
+  saving = true;
+  root!.inert = true;
+  const indicator = document.querySelector(".save-indicator");
+  if (indicator) indicator.textContent = "Salvando…";
+  try {
+    await saveProject(next, project);
+  } catch (error) {
+    if (indicator) indicator.textContent = saveState;
+    notify("Alteração não salva. " + (error instanceof Error ? error.message : "Verifique o armazenamento local."), true);
+    return false;
+  } finally {
+    saving = false;
+    root!.inert = false;
+  }
+  project = next;
+  view = destination;
+  query = "";
+  saveState = "Salvo localmente às " + new Date().toLocaleTimeString("pt-BR");
   render();
-  if (saveTimer !== undefined) window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(async () => {
-    try {
-      await saveProject(project!);
-      saveState = `Salvo localmente às ${new Date().toLocaleTimeString("pt-BR", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}`;
-      render();
-    } catch (error) {
-      saveState = "Falha ao salvar";
-      render();
-      notify(
-        error instanceof Error ? error.message : "Erro ao salvar dados locais.",
-        true,
-      );
-    }
-  }, 250);
+  return true;
 }
+
+window.addEventListener("beforeunload", (event) => {
+  if (saving) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
 
 function fullName(personId: string): string {
   const person = project?.people.find((item) => item.id === personId);
@@ -99,8 +106,8 @@ function fullName(personId: string): string {
 }
 
 function renderHome(): string {
-  const familiesWithChildren =
-    project?.families.filter((family) => family.children.length).length ?? 0;
+  const childCount =
+    project?.families.reduce((sum, family) => sum + family.children.length, 0) ?? 0;
   return `<section class="welcome">
     <div><p class="eyebrow">SEU ARQUIVO, NO SEU DISPOSITIVO</p>
     <h2>Uma história familiar começa com uma pessoa.</h2>
@@ -110,7 +117,7 @@ function renderHome(): string {
   <section class="stats" aria-label="Resumo do projeto">
     <article class="stat-card"><span>Pessoas</span><strong>${project?.people.length ?? 0}</strong><small>registros únicos</small></article>
     <article class="stat-card"><span>Famílias</span><strong>${project?.families.length ?? 0}</strong><small>uniões e núcleos</small></article>
-    <article class="stat-card"><span>Filiações registradas</span><strong>${familiesWithChildren}</strong><small>famílias com filhos</small></article>
+    <article class="stat-card"><span>Filiações registradas</span><strong>${childCount}</strong><small>vínculos de filiação</small></article>
   </section>
   <section class="panel"><div class="section-heading"><div><p class="eyebrow">COMECE POR AQUI</p><h3>Construa sua genealogia</h3></div></div>
     <div class="quick-actions">
@@ -147,7 +154,7 @@ function renderPeople(): string {
     (person) =>
       !term ||
       [
-        person.givenNames,
+        personName(person),
         person.surname,
         person.id,
         person.birthPlace,
@@ -222,14 +229,14 @@ function renderTree(): string {
 function renderSearch(): string {
   const term = query.trim().toLocaleLowerCase("pt-BR");
   const results = (project?.people ?? []).filter((person) =>
-    [person.givenNames, person.surname, person.id, person.birthPlace, person.deathPlace]
+    [personName(person), person.surname, person.id, person.birthPlace, person.deathPlace]
       .some((value) => value.toLocaleLowerCase("pt-BR").includes(term)),
   );
   return `<section class="panel">
     <div class="section-heading"><div><p class="eyebrow">PESQUISA LOCAL</p><h3>Encontre uma pessoa</h3><p class="muted">A busca usa nomes, sobrenomes, identificadores e localidades.</p></div></div>
     <label class="field"><span>Termo de pesquisa</span><input data-search type="search" value="${esc(query)}" placeholder="ex.: Oliveira, Recife ou ID" /></label>
     <p class="result-count">${term ? `${results.length} resultado(s)` : `${project?.people.length ?? 0} pessoas no projeto`}</p>
-    <div class="person-list">${results.map((person) => `<article class="person-row"><div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div><div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small><small class="id-text">${esc(person.id)}</small></div><button class="icon-button" data-edit-person="${esc(person.id)}">Editar</button></article>`).join("") || `<p class="empty-state">${term ? "Nenhuma pessoa corresponde à pesquisa." : "Cadastre pessoas para pesquisá-las."}</p>`}</div>
+    <div class="person-list">${results.map((person) => `<article class="person-row"><div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div><div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small><small class="id-text">${esc(person.id)}</small></div><button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button></article>`).join("") || `<p class="empty-state">${term ? "Nenhuma pessoa corresponde à pesquisa." : "Cadastre pessoas para pesquisá-las."}</p>`}</div>
   </section>`;
 }
 
@@ -287,7 +294,8 @@ function content(): string {
 
 function render(): void {
   if (!project) {
-    root!.innerHTML = `<main class="setup-screen"><section class="panel setup-panel"><p class="eyebrow">LINHARA · PRIMEIRO PROJETO</p><h1>Comece sua genealogia</h1><p>Seu projeto será salvo apenas neste navegador.</p><form id="first-project-form"><label class="field"><span>Nome do projeto</span><input name="name" required maxlength="120" value="Minha genealogia" /></label><button class="button button-primary" type="submit">Criar projeto</button></form></section></main>`;
+    root!.innerHTML = `<main class="setup-screen"><div id="status" class="status-message" role="alert"></div><section class="panel setup-panel"><p class="eyebrow">LINHARA · PRIMEIRO PROJETO</p><h1>Comece sua genealogia</h1><p>Seu projeto será salvo apenas neste navegador.</p><form id="first-project-form"><label class="field"><span>Nome do projeto</span><input name="name" required maxlength="120" value="Minha genealogia" /></label><button class="button button-primary" type="submit">Criar projeto</button></form>
+    <label class="button button-secondary file-button">Restaurar backup JSON<input id="restore-file" type="file" accept="application/json,.json" /></label></section></main>`;
     return;
   }
   const active = navigation.find((item) => item.id === view)!;
@@ -298,25 +306,19 @@ function render(): void {
       <nav aria-label="Navegação principal">${navigation.map((item) => `<button class="nav-item ${item.id === view ? "active" : ""}" data-view="${item.id}" ${item.id === view ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${item.icon}</span>${item.label}</button>`).join("")}</nav>
       <div class="sidebar-bottom"><span class="privacy-dot"></span><span>Dados locais e privados</span><small>${esc(project.name)}</small></div>
     </aside>
-    <main class="main-content"><header class="topbar"><div><p class="breadcrumb">Projeto <span>/</span> ${active.label}</p><h1>${active.label}</h1></div><div class="topbar-actions"><span class="save-indicator"><i></i>${esc(saveState)}</span><button class="theme-button" data-theme-toggle aria-label="Alternar tema claro ou escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button></div></header>
+    <main class="main-content"><header class="topbar"><div><p class="breadcrumb">Projeto <span>/</span> ${active.label}</p><h1 tabindex="-1">${active.label}</h1></div><div class="topbar-actions"><span class="save-indicator" role="status"><i></i>${esc(saveState)}</span><button class="theme-button" data-theme-toggle aria-label="Alternar tema claro ou escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button></div></header>
       <div id="status" class="status-message" role="status" aria-live="polite"></div><div class="page-content">${content()}</div>
     </main></div>`;
-  document.documentElement.dataset.theme =
-    localStorage.getItem("linhara-theme") === "dark" ? "dark" : "light";
-  document
-    .querySelectorAll<HTMLInputElement>("[data-person-filter], [data-search]")
-    .forEach((input) =>
-      input.addEventListener("input", () => {
-        query = input.value;
-        const position = input.selectionStart;
-        render();
-        const next = document.querySelector<HTMLInputElement>(
-          "[data-person-filter], [data-search]",
-        );
-        next?.focus();
-        next?.setSelectionRange(position, position);
-      }),
-    );
+  const input = document.querySelector<HTMLInputElement>("[data-person-filter], [data-search]");
+  input?.addEventListener("input", () => {
+    query = input.value;
+    const template = document.createElement("template");
+    template.innerHTML = view === "people" ? renderPeople() : renderSearch();
+    for (const selector of [".person-list", ".result-count"]) {
+      const replacement = template.content.querySelector(selector);
+      if (replacement) root!.querySelector(selector)?.replaceWith(replacement);
+    }
+  });
 }
 
 function readPersonForm(form: HTMLFormElement): { id: string; fields: PersonFields } {
@@ -348,6 +350,7 @@ root.addEventListener("click", (event) => {
     view = go ?? viewId!;
     query = "";
     render();
+    document.querySelector<HTMLElement>("h1")?.focus();
     return;
   }
   const editId = target.closest<HTMLElement>("[data-edit-person]")?.dataset
@@ -359,6 +362,7 @@ root.addEventListener("click", (event) => {
     const formContainer = document.querySelector("#person-form");
     if (person && formContainer) {
       formContainer.outerHTML = personForm(person);
+      document.querySelector<HTMLInputElement>("[name=givenNames]")?.focus();
       document
         .querySelector("#person-form")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -379,8 +383,7 @@ root.addEventListener("click", (event) => {
         `Excluir ${personName(person)}? Os vínculos familiares dessa pessoa também serão removidos. Esta ação não pode ser desfeita.`,
       )
     ) {
-      project = removePerson(project, deleteId);
-      scheduleSave();
+      void commitProject(removePerson(project, deleteId));
     }
     return;
   }
@@ -394,8 +397,7 @@ root.addEventListener("click", (event) => {
         `Desvincular ${fullName(personId)} desta família? O registro da pessoa será mantido.`,
       )
     ) {
-      project = unlinkPersonFromFamily(project, familyId, personId, role);
-      scheduleSave();
+      void commitProject(unlinkPersonFromFamily(project, familyId, personId, role));
     }
     return;
   }
@@ -403,7 +405,7 @@ root.addEventListener("click", (event) => {
     const next =
       document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    localStorage.setItem("linhara-theme", next);
+    try { localStorage.setItem("linhara-theme", next); } catch { notify("Tema aplicado somente nesta aba."); }
     return;
   }
   if (target.closest("[data-export]") && project) {
@@ -415,8 +417,8 @@ root.addEventListener("click", (event) => {
     link.href = url;
     link.download = `${project.name.replace(/[^a-z0-9-_]+/gi, "-").toLowerCase() || "linhara"}.json`;
     link.click();
-    URL.revokeObjectURL(url);
-    notify("Backup JSON exportado para este dispositivo.");
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    notify("Download solicitado. Confira o arquivo JSON em Downloads.");
     return;
   }
   if (
@@ -427,9 +429,7 @@ root.addEventListener("click", (event) => {
   ) {
     const name = window.prompt("Nome do novo projeto", "Minha genealogia");
     if (name?.trim()) {
-      project = createProject(name);
-      scheduleSave();
-      view = "home";
+      void commitProject(createProject(name), "home");
     }
   }
 });
@@ -440,19 +440,16 @@ root.addEventListener("submit", async (event) => {
   try {
     if (form.id === "first-project-form") {
       const name = new FormData(form).get("name");
-      project = createProject(String(name ?? ""));
-      await saveProject(project);
-      saveState = "Salvo localmente";
-      view = "home";
-      render();
+      if (!String(name ?? "").trim()) throw new Error("Informe o nome do projeto.");
+      await commitProject(createProject(String(name)), "home");
       return;
     }
     if (!project) return;
     if (form.id === "person-form") {
       const { id, fields } = readPersonForm(form);
-      project = id ? updatePerson(project, id, fields) : addPerson(project, fields);
-      query = "";
-      scheduleSave();
+      if (await commitProject(id ? updatePerson(project, id, fields) : addPerson(project, fields))) {
+        document.querySelector<HTMLInputElement>("[name=givenNames]")?.focus();
+      }
       return;
     }
     if (form.id === "family-form") {
@@ -461,27 +458,24 @@ root.addEventListener("submit", async (event) => {
         String(data.get("partner1") ?? ""),
         String(data.get("partner2") ?? ""),
       ].filter(Boolean);
-      project = addFamily(project, String(data.get("label") ?? ""), partners);
-      scheduleSave();
+      await commitProject(addFamily(project, String(data.get("label") ?? ""), partners));
       return;
     }
     if (form.id === "child-form") {
       const data = new FormData(form);
-      project = addChild(
+      await commitProject(addChild(
         project,
         String(data.get("familyId") ?? ""),
         String(data.get("personId") ?? ""),
         String(data.get("relationship") ?? "unknown") as ChildRelationship,
-      );
-      scheduleSave();
+      ));
       return;
     }
     if (form.id === "project-form") {
-      project = renameProject(
+      await commitProject(renameProject(
         project,
         String(new FormData(form).get("name") ?? ""),
-      );
-      scheduleSave();
+      ));
     }
   } catch (error) {
     notify(
@@ -495,20 +489,19 @@ root.addEventListener("submit", async (event) => {
 
 root.addEventListener("change", async (event) => {
   const input = event.target as HTMLInputElement;
-  if (input.id !== "restore-file" || !input.files?.[0] || !project) return;
+  if (input.id !== "restore-file" || !input.files?.[0] || saving) return;
   try {
     const text = await input.files[0].text();
+    if (!input.isConnected) return;
     const restored = parseBackup(text);
     if (
       !window.confirm(
-        `Restaurar "${restored.name}" com ${restored.people.length} pessoas? O projeto atual será substituído.`,
+        `Restaurar "${restored.name}" com ${restored.people.length} pessoas e ${restored.families.length} famílias?${project ? " O projeto atual será substituído." : ""}`,
       )
     ) {
       return;
     }
-    project = restored;
-    scheduleSave();
-    notify("Backup validado e restaurado localmente.");
+    if (await commitProject(restored)) notify("Backup validado e restaurado localmente.");
   } catch (error) {
     notify(
       error instanceof Error
@@ -523,19 +516,22 @@ root.addEventListener("change", async (event) => {
 
 async function start(): Promise<void> {
   try {
+    document.documentElement.dataset.theme =
+      localStorage.getItem("linhara-theme") === "dark" ? "dark" : "light";
+  } catch { /* A preferência de tema é opcional. */ }
+  try {
     project = await loadProject();
-    saveState = project ? "Dados locais carregados" : "Nenhum projeto local";
-    render();
   } catch (error) {
-    saveState = "Erro ao carregar";
-    render();
-    notify(
-      error instanceof Error
-        ? error.message
-        : "Não foi possível carregar o projeto local.",
-      true,
-    );
+    root!.innerHTML = `<main class="setup-screen"><section class="panel setup-panel">
+      <h1>Não foi possível abrir os dados locais</h1>
+      <p role="alert">${esc(error instanceof Error ? error.message : "Erro de leitura.")}</p>
+      <p>Para proteger o projeto, a edição está bloqueada. Verifique as permissões do navegador sem apagar os dados.</p>
+      <button class="button button-primary" id="retry">Tentar novamente</button></section></main>`;
+    document.querySelector("#retry")?.addEventListener("click", () => void start(), { once: true });
+    return;
   }
+  saveState = project ? "Dados locais carregados" : "Nenhum projeto local";
+  render();
 }
 
 void start();

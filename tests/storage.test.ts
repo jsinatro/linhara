@@ -33,7 +33,7 @@ beforeEach(clearDatabase);
 test("salva e recupera o projeto sem alterar seu identificador", async () => {
   let project = createProject("Persistência sintética");
   project = addPerson(project, fields);
-  await saveProject(project);
+  await saveProject(project, undefined);
 
   const restored = await loadProject();
   assert.deepEqual(restored, project);
@@ -41,4 +41,17 @@ test("salva e recupera o projeto sem alterar seu identificador", async () => {
 
 test("retorna vazio quando ainda não existe projeto local", async () => {
   assert.equal(await loadProject(), undefined);
+});
+
+test("restauração inválida ou aba desatualizada não sobrescreve dados", async () => {
+  const original = createProject("Original");
+  await saveProject(original, undefined);
+  const next = addPerson(original, fields);
+  await saveProject(next, original);
+  await assert.rejects(saveProject(original, original), /outra aba/);
+  await assert.rejects(saveProject(original, undefined), /outra aba/);
+  await assert.rejects(saveProject({ ...original, name: "" }, next), /Nome/);
+  assert.deepEqual(await loadProject(), next);
+  await saveProject(original, next);
+  assert.deepEqual(await loadProject(), original);
 });

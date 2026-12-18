@@ -146,3 +146,28 @@ test("não aceita pessoa repetida na mesma família", () => {
     /já está vinculada/,
   );
 });
+
+test("recusa nomes em branco e papéis incompatíveis sem perder registros antigos", () => {
+  const project = addPerson(createProject("Teste"), fields("Ana"));
+  const id = project.people[0].id;
+  assert.throws(() => addPerson(project, fields("  ")), /nomes próprios/);
+  assert.throws(() => updatePerson(project, id, fields(" ")), /nomes próprios/);
+  assert.throws(() => addFamily(project, "", [id, id]), /duplicado/);
+  const family = addFamily(project, "", [id]);
+  assert.throws(() => addChild(family, family.families[0].id, id, "unknown"), /parceiro/);
+  project.people[0].givenNames = "";
+  assert.deepEqual(parseBackup(JSON.stringify(project)), project);
+});
+
+test("backup com BOM preserva IDs, acentos e vínculos de múltiplas origens", () => {
+  let project = createProject("Cópia");
+  for (const name of ["A", "B", "C"]) project = addPerson(project, fields(name));
+  const [a, b, c] = project.people;
+  project = addFamily(project, "Um", [a.id]);
+  project = addFamily(project, "Dois", [b.id]);
+  project = addChild(project, project.families[0].id, c.id, "biological");
+  project = addChild(project, project.families[1].id, c.id, "adoptive");
+  assert.deepEqual(parseBackup("\uFEFF" + JSON.stringify(project)), project);
+  project.families[0].children[0].personId = "ausente";
+  assert.throws(() => parseBackup(JSON.stringify(project)), /inexistente/);
+});

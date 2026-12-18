@@ -22,9 +22,16 @@ function openDatabase(): Promise<IDBDatabase> {
         database.createObjectStore(PROJECTS_STORE, { keyPath: "key" });
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    let blocked = false;
+    request.onsuccess = () => {
+      if (blocked) request.result.close();
+      else resolve(request.result);
+    };
     request.onerror = () => reject(request.error ?? new Error("Não foi possível abrir o armazenamento local."));
-    request.onblocked = () => reject(new Error("Feche outras abas do Linhara para atualizar o armazenamento."));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("Feche outras abas do Linhara para atualizar o armazenamento."));
+    };
   });
 }
 
@@ -55,12 +62,27 @@ export async function loadProject(): Promise<Project | undefined> {
   });
 }
 
-export async function saveProject(project: Project): Promise<void> {
+export async function saveProject(project: Project, previous: Project | undefined): Promise<void> {
   assertValidProject(project);
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(PROJECTS_STORE, "readwrite");
-    transaction.objectStore(PROJECTS_STORE).put({ key: ACTIVE_KEY, project } satisfies StoredProject);
+    const store = transaction.objectStore(PROJECTS_STORE);
+    const current = store.get(ACTIVE_KEY) as IDBRequest<StoredProject | undefined>;
+    // A leitura e a gravação precisam ocorrer na mesma transação entre abas.
+    current.onsuccess = () => {
+      try {
+        const stored = current.result;
+        if ((stored === undefined) !== (previous === undefined) ||
+            JSON.stringify(stored?.project) !== JSON.stringify(previous)) {
+          throw new Error("O projeto foi alterado em outra aba. Recarregue antes de continuar.");
+        }
+        store.put({ key: ACTIVE_KEY, project } satisfies StoredProject);
+      } catch (error) {
+        reject(error);
+        transaction.abort();
+      }
+    };
     transaction.oncomplete = () => {
       database.close();
       resolve();

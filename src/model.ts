@@ -56,7 +56,12 @@ function touch(project: Project, changes: Partial<Project>): Project {
   return { ...project, ...changes, updatedAt: new Date().toISOString() };
 }
 
+function requireName(fields: PersonFields): void {
+  if (!fields.givenNames.trim()) throw new Error("Informe os nomes próprios.");
+}
+
 export function addPerson(project: Project, fields: PersonFields): Project {
+  requireName(fields);
   const person = { ...fields, id: makeId() };
   const next = touch(project, { people: [...project.people, person] });
   assertValidProject(next);
@@ -71,6 +76,7 @@ export function updatePerson(
   if (!project.people.some((person) => person.id === personId)) {
     throw new Error("Pessoa não encontrada.");
   }
+  requireName(fields);
   const next = touch(project, {
     people: project.people.map((person) =>
       person.id === personId ? { ...fields, id: personId } : person,
@@ -104,7 +110,7 @@ export function addFamily(
   const family: Family = {
     id: makeId(),
     label: label.trim(),
-    partners: [...new Set(partners.filter(Boolean))],
+    partners: partners.filter(Boolean),
     children: [],
   };
   const next = touch(project, { families: [...project.families, family] });
@@ -122,6 +128,9 @@ export function addChild(
   if (!family) throw new Error("Família não encontrada.");
   if (!project.people.some((person) => person.id === personId)) {
     throw new Error("Pessoa não encontrada.");
+  }
+  if (family.partners.includes(personId)) {
+    throw new Error("Um parceiro não pode ser filho da mesma família.");
   }
   if (family.children.some((child) => child.personId === personId)) {
     throw new Error("Essa pessoa já está vinculada à família.");
@@ -322,7 +331,7 @@ export function assertValidProject(value: unknown): asserts value is Project {
 export function parseBackup(text: string): Project {
   let value: unknown;
   try {
-    value = JSON.parse(text);
+    value = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
     throw new Error("O arquivo não contém JSON válido.");
   }

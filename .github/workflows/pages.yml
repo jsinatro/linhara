@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: true
+  group: github-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -57,3 +57,24 @@ jobs:
       - name: Deploy static artifact
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    name: Check published HTML, JS and CSS
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check public site after CDN propagation
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if node scripts/check-pages.mjs --live; then exit 0; fi
+            sleep 15
+          done
+          exit 1
