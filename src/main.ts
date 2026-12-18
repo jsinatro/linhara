@@ -304,9 +304,6 @@ function renderSettings(): string {
   </div></section>`;
 }
 
-function renderPlaceholder(title: string, description: string): string {
-  return `<section class="panel narrow-panel development-panel"><span class="development-mark" aria-hidden="true">◌</span><p class="eyebrow">EM DESENVOLVIMENTO</p><h3>${title}</h3><p>${description}</p><p class="muted">Esta tela não analisa nem altera seus registros nesta versão.</p></section>`;
-}
 
 function content(): string {
   switch (view) {
