@@ -115,3 +115,34 @@ test("referência inexistente é rejeitada e cancelamento é informado", async (
   assert.equal(result.coefficient, null);
   assert.ok(result.reasons.includes("cancelled"));
 });
+
+test("ciclo ancestral interrompe o cálculo sem coeficiente", async () => {
+  const p = project(["root", "p", "q", "x"], [
+    family("root", ["p", "q"], [["root", "biological"]]),
+    family("cycle", ["root", "x"], [["p", "biological"]]),
+  ]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, null);
+  assert.ok(result.reasons.includes("ancestry-cycle"));
+});
+
+test("ambiguidade em ancestral também bloqueia o coeficiente", async () => {
+  const p = project(["root", "p", "q", "a", "b", "c"], [
+    family("root", ["p", "q"], [["root", "biological"]]),
+    family("p", ["a", "b", "c"], [["p", "biological"]]),
+  ]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, null);
+  assert.ok(result.reasons.includes("ambiguous-ancestral-parentage"));
+});
+
+test("um ancestral com apenas um genitor conhecido é uma hipótese explícita", async () => {
+  const p = project(["root", "p", "q", "a"], [
+    family("root", ["p", "q"], [["root", "biological"]]),
+    family("partial", ["a"], [["p", "biological"]]),
+  ]);
+  const result = await calculateInbreeding(p, "root");
+  assert.equal(result.coefficient, 0);
+  assert.equal(result.missingBiologicalParentSlots, 1);
+  assert.equal(result.status, "conditional");
+});
