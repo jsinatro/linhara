@@ -1,6 +1,7 @@
 import { esc } from "./html.ts";
 import { personName, type Project, type Person, type Family } from "./model.ts";
 import { buildTree, indexProject, relationLabels, MAX_DEPTH, MAX_NODES, PAGE_NODES, type GenealogyIndex, type RelationFilter } from "./tree.ts";
+import { searchPeople, normalizeSearchTerm } from "./search.ts";
 
 type Mode = "profile" | "family" | "ancestors" | "descendants" | "all";
 const modes: [Mode, string][] = [["profile", "Ficha"], ["family", "Família"], ["ancestors", "Ascendência"], ["descendants", "Descendência"], ["all", "Todos os núcleos"]];
@@ -109,10 +110,10 @@ export class GenealogyNavigator {
     const search = panel.querySelector<HTMLInputElement>("[data-kin-search]")!;
     const results = panel.querySelector<HTMLElement>(".kin-results")!;
     search.addEventListener("input", () => {
-      const term = normalize(search.value.trim());
+      const term = normalizeSearchTerm(search.value.trim());
       results.hidden = !term;
       if (!term) return;
-      const found = project.people.filter(p=>normalize([personName(p),p.id,...(p.alternateNames??[])].join(" ")).includes(term));
+      const found = searchPeople(project, term);
       results.innerHTML = found.slice(0,20).map(p=>`<button class="kin-search-item" data-kin-select="${esc(p.id)}"><strong>${esc(personName(p))}</strong><small>${esc([p.birthDate,p.birthPlace,p.id].filter(Boolean).join(" · "))}</small></button>`).join("") + `<p class="muted">${found.length} resultado(s)${found.length>20?" · refine a busca para ver outros":""}</p>`;
     });
     panel.addEventListener("click", e => {
