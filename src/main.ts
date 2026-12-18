@@ -422,6 +422,37 @@ function handleClick(event: Event): void {
     document.querySelector<HTMLElement>("h1")?.focus();
     return;
   }
+  const auditFilter = target.closest<HTMLElement>("[data-audit-filter]")?.dataset.auditFilter as AuditSeverity | "all" | undefined;
+  if (auditReport && auditFilter) {
+    const panel = document.querySelector<HTMLElement>("#audit-results");
+    if (panel) panel.innerHTML = renderAuditResults(auditReport, auditFilter);
+    return;
+  }
+  if (target.closest("[data-audit-run]") && project) {
+    const snapshot = project;
+    const panel = document.querySelector<HTMLElement>("#audit-results");
+    if (panel) { panel.setAttribute("aria-busy", "true"); panel.innerHTML = '<p class="muted" role="status">Examinando registros sem modificá-los…</p>'; }
+    void runAuditInWorker(snapshot).then(report => {
+      if (project !== snapshot || view !== "audit") return;
+      auditReport = report;
+      const current = document.querySelector<HTMLElement>("#audit-results");
+      if (current) { current.innerHTML = renderAuditResults(report); current.setAttribute("aria-busy", "false"); }
+    });
+    return;
+  }
+  const auditPerson = target.closest<HTMLElement>("[data-audit-open-person]")?.dataset.auditOpenPerson;
+  if (project && auditPerson && project.people.some(p => p.id === auditPerson)) {
+    genealogy.open(auditPerson, project);
+    view = "tree"; render();
+    document.querySelector<HTMLElement>("h1")?.focus();
+    return;
+  }
+  const auditFamily = target.closest<HTMLElement>("[data-audit-open-family]")?.dataset.auditOpenFamily;
+  if (project && auditFamily) {
+    const family = project.families.find(f => f.id === auditFamily);
+    if (family) { view = "families"; render(); document.querySelector(".page-content")!.innerHTML = renderFamilies(family); document.querySelector<HTMLInputElement>("#family-form input")?.focus(); }
+    return;
+  }
   const openPerson = target.closest<HTMLElement>("[data-open-person]")?.dataset.openPerson;
   if (project && openPerson && project.people.some(p => p.id === openPerson)) {
     genealogy.open(openPerson, project);
