@@ -1,3 +1,4 @@
+import { GenealogyNavigator } from "./navigator.ts";
 import { gedcomPanel, previewImport, previewExport } from "./gedcom/panel.ts";
 import { esc } from "./html.ts";
 import { renderSources, readEvidence, deleteEvidence } from "./sources.ts";
@@ -53,6 +54,7 @@ const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("Elemento principal da aplicação não encontrado.");
 
 let project: Project | undefined;
+const genealogy = new GenealogyNavigator();
 let view: View = "home";
 let query = "";
 let saveState = "Carregando dados locais…";
@@ -190,7 +192,7 @@ function renderPeople(): string {
     <label class="field search-field"><span>Filtrar por nome, identificador ou localidade</span><input data-person-filter type="search" value="${esc(query)}" placeholder="Digite para pesquisar" /></label>
     <div class="person-list">${filteredPeople.length ? filteredPeople.map((person) => `<article class="person-row">
       <div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div>
-      <div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small>${person.alternateNames?.length ? `<small>${esc(person.alternateNames.join(" · "))}</small>` : ""}<small class="id-text">${esc(person.id)}</small></div>
+      <div class="person-summary"><strong><button class="kin-link" data-open-person="${esc(person.id)}">${esc(personName(person))}</button></strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small>${person.alternateNames?.length ? `<small>${esc(person.alternateNames.join(" · "))}</small>` : ""}<small class="id-text">${esc(person.id)}</small></div>
       <button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button>
       <button class="icon-button danger" data-delete-person="${esc(person.id)}" aria-label="Excluir ${esc(personName(person))}">Excluir</button>
     </article>`).join("") : `<p class="empty-state">${query ? "Nenhuma pessoa corresponde à pesquisa." : "Nenhuma pessoa cadastrada ainda. Comece pelo formulário ao lado."}</p>`}</div>
@@ -252,14 +254,7 @@ function relationshipLabel(relationship: ChildRelationship): string {
 }
 
 function renderTree(): string {
-  const families = project?.families ?? [];
-  return `<section class="panel">
-    <div class="section-heading"><div><p class="eyebrow">REDE GENEALÓGICA</p><h3>Visão familiar</h3><p class="muted">Exibição progressiva dos núcleos cadastrados; cada pessoa continua sendo um único registro.</p></div></div>
-    <div class="tree-list">${families.length ? families.map((family) => `<article class="tree-family">
-      <div class="tree-partners">${family.partners.length ? family.partners.map((id) => `<span class="tree-node">${esc(fullName(id))}</span>`).join("") : `<span class="tree-node unknown">Parceiros não informados</span>`}</div>
-      ${family.children.length ? `<div class="tree-connector" aria-hidden="true"></div><div class="tree-children">${family.children.map((child) => `<span class="tree-node child-node">${esc(fullName(child.personId))}<small>${relationshipLabel(child.relationship)}</small></span>`).join("")}</div>` : `<p class="muted">Sem filiações registradas</p>`}
-    </article>`).join("") : `<p class="empty-state">Crie uma família para visualizar os primeiros vínculos.</p>`}</div>
-  </section>`;
+  return genealogy.render(project!);
 }
 
 function renderSearch(): string {
@@ -269,7 +264,7 @@ function renderSearch(): string {
     <div class="section-heading"><div><p class="eyebrow">PESQUISA LOCAL</p><h3>Encontre uma pessoa</h3><p class="muted">Busque por nome, nome alternativo, identificador, evento pessoal ou lugar.</p></div></div>
     <label class="field"><span>Termo de pesquisa</span><input data-search type="search" value="${esc(query)}" placeholder="ex.: Oliveira, Recife ou ID" /></label>
     <p class="result-count">${term ? `${results.length} resultado(s)` : `${project?.people.length ?? 0} pessoas no projeto`}</p>
-    <div class="person-list">${results.map((person) => `<article class="person-row"><div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div><div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small>${person.alternateNames?.length ? `<small>${esc(person.alternateNames.join(" · "))}</small>` : ""}<small class="id-text">${esc(person.id)}</small></div><button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button></article>`).join("") || `<p class="empty-state">${term ? "Nenhuma pessoa corresponde à pesquisa." : "Cadastre pessoas para pesquisá-las."}</p>`}</div>
+    <div class="person-list">${results.map((person) => `<article class="person-row"><div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div><div class="person-summary"><strong><button class="kin-link" data-open-person="${esc(person.id)}">${esc(personName(person))}</button></strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small>${person.alternateNames?.length ? `<small>${esc(person.alternateNames.join(" · "))}</small>` : ""}<small class="id-text">${esc(person.id)}</small></div><button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button></article>`).join("") || `<p class="empty-state">${term ? "Nenhuma pessoa corresponde à pesquisa." : "Cadastre pessoas para pesquisá-las."}</p>`}</div>
   </section>`;
 }
 
@@ -343,6 +338,7 @@ function render(): void {
     <main class="main-content"><header class="topbar"><div><p class="breadcrumb">Projeto <span>/</span> ${active.label}</p><h1 tabindex="-1">${active.label}</h1></div><div class="topbar-actions"><span class="save-indicator" role="status"><i></i>${esc(saveState)}</span><button class="theme-button" data-theme-toggle aria-label="Alternar tema claro ou escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button></div></header>
       <div id="status" class="status-message" role="status" aria-live="polite"></div><div class="page-content">${content()}</div>
     </main></div>`;
+  if (view === "tree") genealogy.bind(root!, project, render);
   const input = document.querySelector<HTMLInputElement>("[data-person-filter], [data-search]");
   input?.addEventListener("input", () => {
     query = input.value;
@@ -408,6 +404,25 @@ function handleClick(event: Event): void {
     query = "";
     render();
     document.querySelector<HTMLElement>("h1")?.focus();
+    return;
+  }
+  const openPerson = target.closest<HTMLElement>("[data-open-person]")?.dataset.openPerson;
+  if (project && openPerson && project.people.some(p => p.id === openPerson)) {
+    genealogy.open(openPerson, project);
+    view = "tree";
+    render();
+    document.querySelector<HTMLElement>("h1")?.focus();
+    return;
+  }
+  const editFamilyFromTree = target.closest<HTMLElement>("[data-kin-edit-family]")?.dataset.kinEditFamily;
+  if (project && editFamilyFromTree) {
+    const family = project.families.find(f => f.id === editFamilyFromTree);
+    if (family) {
+      view = "families";
+      render();
+      document.querySelector(".page-content")!.innerHTML = renderFamilies(family);
+      document.querySelector<HTMLInputElement>("#family-form input")?.focus();
+    }
     return;
   }
   const usage = target.closest<HTMLElement>("[data-usage], [data-clear-filter]");

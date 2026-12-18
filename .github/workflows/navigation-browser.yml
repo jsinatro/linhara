@@ -1,0 +1,37 @@
+name: Navegação genealógica · Chromium
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+      - name: Desktop e celular com dados sintéticos
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 5173 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:5173/linhara/ >/dev/null && break; sleep 1; done
+          python scripts/test-navigation-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-etapa-5
+          path: browser-evidence/
+          if-no-files-found: warn
