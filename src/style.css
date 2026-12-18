@@ -308,3 +308,10 @@ h1, h2, h3, h4 { font-family: "Segoe UI", sans-serif; }
 .pedigree-summary .data-table th,.pedigree-summary .data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
 .pedigree-summary .data-table th{background:var(--surface-muted);color:var(--muted);font-weight:600}
 .pedigree-summary .data-table tbody tr:last-child td{border-bottom:0}
+
+
+/* Etapa 8 · coeficiente genealógico de endogamia */
+.inbreeding-result{margin-top:22px}.inbreeding-result h4{margin:24px 0 12px}
+.inbreeding-value{display:grid;gap:5px;margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface-muted)}
+.inbreeding-value span{color:var(--muted);font-size:13px}.inbreeding-value strong{font-size:clamp(22px,4vw,32px);font-variant-numeric:tabular-nums}
+.inbreeding-metrics{margin:12px 0}.inbreeding-method{margin-top:20px}.inbreeding-method p{margin:8px 0}

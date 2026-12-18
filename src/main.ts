@@ -6,6 +6,8 @@ import { findCommonAncestors } from "./kinship.ts";
 import { renderKinship, renderKinshipResults } from "./kinship-ui.ts";
 import { analyzePedigree } from "./pedigree.ts";
 import { renderPedigree, renderPedigreeResults } from "./pedigree-ui.ts";
+import { calculateInbreeding } from "./inbreeding.ts";
+import { renderInbreeding, renderInbreedingResults } from "./inbreeding-ui.ts";
 import {
   addChild,
   addFamily,
@@ -69,6 +71,7 @@ let saveState = "Carregando dados locais…";
 let saving = false;
 let kinshipController: AbortController | undefined;
 let pedigreeController: AbortController | undefined;
+let inbreedingController: AbortController | undefined;
 
 function notify(message: string, isError = false): void {
   const status = document.querySelector<HTMLElement>("#status");
@@ -329,7 +332,7 @@ function content(): string {
     case "sources":
       return renderSources(project!);
     case "endogamy":
-      return renderPlaceholder("Análise de endogamia", "A análise matemática ainda não está disponível. Nenhuma conclusão de parentesco é inferida por sobrenomes.");
+      return renderInbreeding(project!);
     case "audit":
       return renderPlaceholder("Auditoria genealógica", "Relatórios de integridade e hipóteses de pesquisa serão adicionados após a implementação das fontes e evidências.");
   }
@@ -626,6 +629,22 @@ root.addEventListener("submit", async (event) => {
         if (panel) panel.innerHTML = renderPedigreeResults(result);
       } finally {
         if (pedigreeController === controller) { pedigreeController = undefined; if (cancel) cancel.disabled = true; }
+      }
+      return;
+    }
+    if (form.id === "inbreeding-form") {
+      inbreedingController?.abort();
+      const controller = new AbortController();
+      inbreedingController = controller;
+      const data = new FormData(form);
+      const panel = document.querySelector<HTMLElement>("#inbreeding-results");
+      if (panel) panel.innerHTML = '<p class="muted" role="status">Calculando coeficiente genealógico…</p>';
+      try {
+        const result = await calculateInbreeding(project, String(data.get("rootId") ?? ""), { maxDepth: Number(data.get("maxDepth")), signal: controller.signal });
+        if (inbreedingController !== controller) return;
+        if (panel) panel.innerHTML = renderInbreedingResults(result);
+      } finally {
+        if (inbreedingController === controller) inbreedingController = undefined;
       }
       return;
     }

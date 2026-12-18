@@ -90,3 +90,16 @@ medição de DNA.
 
 A [comparação oficial](https://www.rootsmagic.com/rootsmagic/essentials)
 serve como referência funcional, sem alegação de paridade.
+
+
+## Endogamia genealógica (etapa 8)
+
+`src/inbreeding.ts` calcula o coeficiente genealógico de endogamia de Wright pela matriz de parentesco numerador `A`. Para o indivíduo `i`, com dois genitores biológicos `p1` e `p2`, `F_i = A[p1,p2]/2` e `A[i,i] = 1 + F_i`. Para cada indivíduo posterior à ordem ancestral, `A[i,j] = (A[p1,j] + A[p2,j])/2`. A matriz incorpora ancestrais endogâmicos e múltiplos caminhos sem enumerar loops, reduzindo o risco de dupla contagem.
+
+Somente vínculos de filiação marcados como biológicos entram no cálculo. Pais são deduplicados por ID entre núcleos familiares. A pessoa analisada precisa ter exatamente dois genitores biológicos identificados. Mais de dois possíveis genitores em qualquer ponto da ascendência torna o caso ambíguo e bloqueia o coeficiente. Adoção e filiação desconhecida não são inferidas como biológicas.
+
+Fundadores sem ascendência registrada são presumidos mutuamente não aparentados e não endogâmicos. Um ancestral com apenas um genitor biológico conhecido recebe um segundo genitor fundador presumido não aparentado. Portanto, qualquer valor numérico é condicional a essas hipóteses, não definitivo. Se a profundidade ou os limites impedirem alcançar todos os ancestrais, não é apresentado valor.
+
+A interface informa número de ancestrais incluídos, profundidade, vínculos biológicos, fundadores presumidos, lacunas de genitor e vínculos não biológicos ignorados. O coeficiente descreve uma expectativa matemática sob o pedigree e não mede DNA, segmentos compartilhados, ancestralidade populacional ou parentesco genético observado. Datas textuais e sobrenomes não participam do cálculo.
+
+Redes endogâmicas populacionais e análises de múltiplos casais ficam fora desta entrega.

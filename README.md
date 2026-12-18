@@ -135,3 +135,10 @@ A referência funcional não implica paridade com o RootsMagic 12.
 ## Licença
 
 MIT; consulte [LICENSE](LICENSE).
+
+
+## Endogamia genealógica (etapa 8)
+
+Em **Endogamia**, selecione uma pessoa para estimar o coeficiente genealógico de endogamia de Wright. O cálculo exige dois genitores biológicos registrados e usa a matriz de parentesco para incorporar múltiplos caminhos e ancestrais já endogâmicos. Pais repetidos em mais de um núcleo são deduplicados por ID.
+
+O resultado é sempre condicional à hipótese de fundadores não aparentados e não endogâmicos. Se faltarem genitores essenciais, houver ambiguidade de mais de dois possíveis genitores biológicos ou a profundidade for insuficiente, o sistema não fornece coeficiente. Filiações adotivas/desconhecidas não são consideradas biológicas. O coeficiente não é uma medição de DNA. Redes endogâmicas populacionais não fazem parte desta etapa.
