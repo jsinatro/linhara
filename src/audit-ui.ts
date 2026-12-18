@@ -7,7 +7,7 @@ export function renderAudit(project:Project,report?:AuditReport):string{
   <div class="section-heading"><div><p class="eyebrow">INTEGRIDADE E QUALIDADE DOS DADOS</p><h3>Auditoria genealógica</h3><p class="muted">Examina inconsistências e lacunas documentais sem modificar registros.</p></div></div>
   <div class="notice notice-info"><strong>Auditoria não destrutiva</strong><span>Nenhuma ficha, filiação, fonte, data ou registro será corrigido, removido ou mesclado. Alertas são hipóteses para revisão humana.</span></div>
   <div class="audit-controls"><button class="button button-primary" data-audit-run>Executar auditoria</button><span class="muted">${project.people.length} pessoas · ${project.families.length} famílias</span></div>
-  <div id="audit-results" aria-live="polite" aria-busy="false">${report?renderAuditResults(report):'<p class="empty-state">Execute a auditoria para gerar o relatório deste projeto.</p>'}</div>
+  <div id="audit-results" aria-busy="false">${report?renderAuditResults(report):'<p class="empty-state">Execute a auditoria para gerar o relatório deste projeto.</p>'}</div>
  </section>`;
 }
 export function renderAuditResults(report:AuditReport,filter:AuditSeverity|"all"="all"):string{
