@@ -5,7 +5,7 @@ interface SearchEntry { person: Person; normalized: string }
 const indexes = new WeakMap<Project, SearchEntry[]>();
 
 export function normalizeSearchTerm(value: string): string {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
 }
 function indexProject(project: Project): SearchEntry[] {
   const cached = indexes.get(project);
