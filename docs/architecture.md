@@ -64,6 +64,14 @@ A edição de datas ou tipos preserva o vínculo e exige revisão humana das con
 A validação impede referências órfãs ao importar, editar, excluir ou desvincular.
 Referências são texto local, sem anexos e sem carregamento remoto.
 
+## Motor de ancestrais comuns (etapa 6)
+
+`src/kinship.ts` percorre famílias na direção filho → responsáveis e compara ancestrais por ID estável. Cada caminho mantém IDs, família e tipo de filiação. A própria pessoa é registrada como caminho de profundidade zero, permitindo reconhecer ancestralidade direta. Múltiplos caminhos para o mesmo indivíduo permanecem distintos sem duplicar o cadastro.
+
+A busca limita profundidade (12), resultados (100), caminhos (2.000), expansões (10.000) e tempo (1.500 ms). Aceita `AbortSignal` para cancelamento cooperativo e cede o event loop periodicamente. Resultados parciais informam o motivo do limite. Ciclos são interrompidos por caminho como defesa adicional; a validação de domínio continua responsável por rejeitar ciclos na edição/importação.
+
+Citações vinculadas a filiações, responsáveis e famílias são apresentadas com suas fontes, localizadores e avaliação. A ausência de citações é explícita. Filiação biológica, adotiva e desconhecida nunca é convertida entre categorias. Sobrenomes não participam da busca.
+
 ## Limites e próximos módulos
 
 Esta versão não oferece auditoria, visualização navegável de

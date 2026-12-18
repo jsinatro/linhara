@@ -98,6 +98,10 @@ A etapa não altera o formato de backup, IndexedDB ou GEDCOM. O teste de
 navegador usa exclusivamente dados sintéticos e salva capturas como artefato
 do workflow **Navegação genealógica · Chromium**.
 
+## Ancestrais comuns (etapa 6)
+
+Em **Ancestrais comuns**, selecione duas pessoas para enumerar ancestrais compartilhados e caminhos familiares registrados. Os resultados exibem IDs, profundidade, tipo de filiação e fontes/citações disponíveis. A busca não deduz parentesco por sobrenome nem altera registros. Há limites de profundidade, resultados, caminhos, expansões e tempo, além de cancelamento.
+
 ## GEDCOM 5.5.1
 
 Em **Importar e Exportar**, salve primeiro o backup JSON. **Importar GEDCOM**
