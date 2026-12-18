@@ -74,9 +74,29 @@ nem enviados pelo workflow.
 As avaliações são manuais e podem divergir. Nenhum documento é enviado ou
 consultado. O backup JSON inclui as referências, citações e notas.
 
-As telas de Endogamia e Auditoria indicam claramente que estão em
-desenvolvimento. Árvore gráfica navegável e análises
-genealógicas não estão incluídos no MVP.
+As telas de Endogamia e Auditoria continuam em desenvolvimento.
+
+## Navegação genealógica (etapa 5)
+
+- Em **Pessoas** ou **Pesquisa**, clique no nome para abrir a ficha individual.
+  Em **Árvore**, pesquise outra pessoa por nome, nome alternativo ou ID.
+- **Ficha** mostra dados vitais, notas, eventos e até 20 citações; a tela Fontes
+  mantém a consulta completa. **Família** separa núcleos de origem e uniões,
+  com acesso aos membros e edição existente. **Todos os núcleos** mantém a visão geral.
+- **Ascendência** apresenta os pais acima da referência; **Descendência** os
+  filhos abaixo. A filiação registrada pode ser filtrada sem inferir parentesco.
+- Selecione até 10 gerações; a árvore começa com até 40 ocorrências, carrega
+  mais 40 por vez, até 120. Uma pessoa em mais de um caminho conserva o
+  mesmo ID; não é criado outro cadastro. Um ciclo defensivo encerra o ramo.
+- Arraste com mouse ou toque, use os botões de zoom, roda do mouse ou
+  teclas +/−, setas e Home na área da árvore. Centralizar reposiciona a referência.
+- A visão familiar abre 8 núcleos por lote; cartões mostram até 40 filhos
+  (a tela Famílias permite consultar o núcleo completo). A escolha da pessoa,
+  filtros e posição são estados da sessão, não mudanças no arquivo genealógico.
+
+A etapa não altera o formato de backup, IndexedDB ou GEDCOM. O teste de
+navegador usa exclusivamente dados sintéticos e salva capturas como artefato
+do workflow **Navegação genealógica · Chromium**.
 
 ## GEDCOM 5.5.1
 
