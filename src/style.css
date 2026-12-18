@@ -299,3 +299,12 @@ h1, h2, h3, h4 { font-family: "Segoe UI", sans-serif; }
 
 /* Etapa 6: caminhos genealógicos */
 .kinship-summary{margin-top:20px}.kinship-result{border-top:1px solid var(--line);padding:18px 0}.kinship-result h4{margin:0 0 5px}.kinship-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.kinship-columns>div{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-muted)}.kinship-columns h5{margin:0 0 10px}.kinship-path{overflow-wrap:anywhere}.kinship-path ol,.kinship-path ul{padding-left:20px;font-size:13px;line-height:1.55}.kinship-path details{margin:10px 0}.kinship-path summary{cursor:pointer;color:var(--accent)}.kinship-path li{margin:8px 0}@media(max-width:700px){.kinship-columns{grid-template-columns:1fr}}
+
+/* Etapa 7 · colapso de pedigree */
+.pedigree-summary{margin-top:22px}.pedigree-summary h4{margin:24px 0 12px}.pedigree-extra{color:var(--warning);font-size:12px}.pedigree-bars{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-muted)}.pedigree-bar-row{display:grid;grid-template-columns:66px minmax(50px,1fr) 36px minmax(130px,auto);align-items:center;gap:10px;font-size:13px}.pedigree-bar-track{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.pedigree-bar-fill{display:block;height:100%;border-radius:99px;background:var(--accent)}.pedigree-bar-row small{color:var(--muted)}.pedigree-repeats{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}.pedigree-repeats summary{cursor:pointer}.pedigree-repeats ul{font-size:13px;line-height:1.6}.pedigree-method{margin-top:20px}.pedigree-method p{margin:8px 0}@media(max-width:650px){.pedigree-bar-row{grid-template-columns:54px minmax(30px,1fr) 28px}.pedigree-bar-row small{grid-column:2/4}}
+
+.pedigree-summary .table-scroll{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.pedigree-summary .data-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.pedigree-summary .data-table th,.pedigree-summary .data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.pedigree-summary .data-table th{background:var(--surface-muted);color:var(--muted);font-weight:600}
+.pedigree-summary .data-table tbody tr:last-child td{border-bottom:0}

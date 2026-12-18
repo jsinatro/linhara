@@ -72,6 +72,14 @@ A busca limita profundidade (12), resultados (100), caminhos (2.000), expansões
 
 Citações vinculadas a filiações, responsáveis e famílias são apresentadas com suas fontes, localizadores e avaliação. A ausência de citações é explícita. Filiação biológica, adotiva e desconhecida nunca é convertida entre categorias. Sobrenomes não participam da busca.
 
+## Colapso de pedigree (etapa 7)
+
+`src/pedigree.ts` percorre cada ocorrência ancestral por caminho, geração a geração. A pessoa de referência é a geração zero. Para cada ocorrência identificada, reúne IDs de responsáveis nas famílias em que aparece como filho; IDs repetidos para a mesma pessoa na mesma geração ocupam uma posição genealógica, não criam novos registros.
+
+Cada geração informa posições totais (denominador), posições documentadas, IDs distintos, repetições (`documentadas - distintas`) e posições desconhecidas. A referência binária `2^n` é apenas comparativa. Se um registro apresentar mais de dois responsáveis, todos são mantidos como posições extras; não são forçados para o modelo binário. Não é exibido percentual de cobertura.
+
+Posições sem pessoa identificada são propagadas como desconhecidas nas gerações seguintes, sem inventar identidades. Limites: profundidade máxima 12, 8.192 posições por geração e orçamento de 1.500 ms, com `AbortSignal`. Ciclos no caminho são interrompidos e contabilizados como posição não identificada. Filiações biológicas, adotivas e desconhecidas são percorridas como relações registradas, sem inferir consanguinidade.
+
 ## Limites e próximos módulos
 
 Esta versão não oferece auditoria, visualização navegável de
