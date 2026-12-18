@@ -8,7 +8,7 @@ const family = (id: string, partners: string[], children: [string, ChildRelation
 const project = (ids: string[], families: Family[]): Project => ({ ...createProject("Teste sintético"), people: ids.map(person), families });
 
 function cousinParents(degree: 1 | 2): Project {
-  const ids = ["root", "P", "Q", "Psp", "Qsp", "G1", "G2", "A1", "B1", "C1", "D1"];
+  const ids = ["root", "P", "Q", "Psp", "Qsp", "S1", "S2", "G1", "G2", "A1", "B1", "C1", "D1"];
   const f: Family[] = [];
   if (degree === 1) {
     f.push(family("grandparents", ["G1", "G2"], [["S1", "biological"], ["S2", "biological"]]));
@@ -16,8 +16,8 @@ function cousinParents(degree: 1 | 2): Project {
     f.push(family("q-parents", ["S2", "B1"], [["Q", "biological"]]));
   } else {
     f.push(family("shared-great-grandparents", ["G1", "G2"], [["A1", "biological"], ["B1", "biological"]]));
-    f.push(family("branch-1", ["A1", "Psp"], [["C1", "biological"]]));
-    f.push(family("branch-2", ["B1", "Qsp"], [["D1", "biological"]]));
+    f.push(family("branch-1", ["A1", "S1"], [["C1", "biological"]]));
+    f.push(family("branch-2", ["B1", "S2"], [["D1", "biological"]]));
     f.push(family("cousin-generation-1", ["C1", "Psp"], [["P", "biological"]]));
     f.push(family("cousin-generation-2", ["D1", "Qsp"], [["Q", "biological"]]));
   }
