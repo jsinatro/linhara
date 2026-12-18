@@ -1,4 +1,4 @@
-import type { Project, Person, Family, ChildRelationship } from "./model.ts";
+import type { Project, Person, ChildRelationship } from "./model.ts";
 import { personName } from "./model.ts";
 import type { Target } from "./evidence.ts";
 
