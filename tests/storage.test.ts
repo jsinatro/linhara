@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import {
   addPerson,
+  addFamily,
+  parseBackup,
+  updatePerson,
   createProject,
   type PersonFields,
 } from "../src/model.ts";
@@ -54,4 +57,26 @@ test("restauração inválida ou aba desatualizada não sobrescreve dados", asyn
   assert.deepEqual(await loadProject(), next);
   await saveProject(original, next);
   assert.deepEqual(await loadProject(), original);
+});
+
+test("abre v1 sem eventos, edita e restaura detalhes e identificadores", async () => {
+  const legacy = addPerson(createProject("Antigo"), fields);
+  await saveProject(legacy, undefined);
+  const before = (await loadProject())!;
+  const event = { id: "e1", title: "Batismo", date: "cerca de 1901", place: "Vila", notes: "Estimativa" };
+  const person = updatePerson(before, before.people[0].id, {
+    ...fields, alternateNames: ["Outro nome"], events: [event],
+  });
+  const next = addFamily(person, "União", [before.people[0].id], {
+    events: [{ ...event, id: "e2", title: "Casamento", date: "antes de 1930" }], notes: "Hipótese",
+  });
+  await saveProject(parseBackup(JSON.stringify(next)), before);
+  assert.deepEqual(await loadProject(), next);
+  assert.equal(next.people[0].id, legacy.people[0].id);
+  next.people[0].events!.push(event);
+  assert.throws(() => parseBackup(JSON.stringify(next)), /Eventos pessoais/);
+  next.families[0].events = [null as never];
+  assert.throws(() => parseBackup(JSON.stringify(next)), /Eventos familiares/);
+  await saveProject(parseBackup(JSON.stringify(legacy)), await loadProject());
+  assert.deepEqual(await loadProject(), legacy);
 });

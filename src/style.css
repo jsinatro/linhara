@@ -215,3 +215,10 @@ h1, h2, h3, h4 { font-family: "Segoe UI", sans-serif; }
   .status-message { bottom: 72px; right: 16px; }
   .app-shell { padding-bottom: 130px; }
 }
+
+.events { min-width: 0; }
+.event-row { min-width: 0; margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.event-row legend { color: var(--accent); font-size: 12px; font-weight: 600; }
+.family-card { overflow-wrap: anywhere; }
+.family-card .form-actions { margin-top: 14px; }
+.field select { min-width: 0; }

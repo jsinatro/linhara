@@ -1,7 +1,17 @@
 export type ChildRelationship = "biological" | "adoptive" | "unknown";
 export type PersonSex = "female" | "male" | "unknown";
 
+export interface LifeEvent {
+  id: string;
+  title: string;
+  date: string;
+  place: string;
+  notes: string;
+}
+
 export interface Person {
+  alternateNames?: string[];
+  events?: LifeEvent[];
   id: string;
   givenNames: string;
   surname: string;
@@ -19,6 +29,8 @@ export interface ChildLink {
 }
 
 export interface Family {
+  notes?: string;
+  events?: LifeEvent[];
   id: string;
   label: string;
   partners: string[];
@@ -79,7 +91,7 @@ export function updatePerson(
   requireName(fields);
   const next = touch(project, {
     people: project.people.map((person) =>
-      person.id === personId ? { ...fields, id: personId } : person,
+      person.id === personId ? { ...person, ...fields, id: personId } : person,
     ),
   });
   assertValidProject(next);
@@ -106,14 +118,34 @@ export function addFamily(
   project: Project,
   label: string,
   partners: string[],
+  details: Pick<Family, "notes" | "events"> = {},
 ): Project {
   const family: Family = {
+    ...details,
     id: makeId(),
     label: label.trim(),
     partners: partners.filter(Boolean),
     children: [],
   };
   const next = touch(project, { families: [...project.families, family] });
+  assertValidProject(next);
+  return next;
+}
+
+export function updateFamily(project: Project, family: Family): Project {
+  if (!project.families.some(item => item.id === family.id)) {
+    throw new Error("Família não encontrada.");
+  }
+  const next = touch(project, {
+    families: project.families.map(item => item.id === family.id ? family : item),
+  });
+  assertValidProject(next);
+  return next;
+}
+
+export function removeFamily(project: Project, id: string): Project {
+  if (!project.families.some(item => item.id === id)) throw new Error("Família não encontrada.");
+  const next = touch(project, { families: project.families.filter(item => item.id !== id) });
   assertValidProject(next);
   return next;
 }
@@ -190,6 +222,20 @@ export function personName(person: Person): string {
   return [person.givenNames, person.surname].filter(Boolean).join(" ") || "Sem nome";
 }
 
+function validEvents(events: LifeEvent[] | undefined): boolean {
+  if (events === undefined) return true; // Projetos v1 anteriores ao editor.
+  if (!Array.isArray(events)) return false;
+  const ids = new Set<string>();
+  for (const event of events) {
+    if (!event || typeof event.id !== "string" || !event.id.trim() || ids.has(event.id) ||
+        typeof event.title !== "string" || !event.title.trim() ||
+        typeof event.date !== "string" || typeof event.place !== "string" ||
+        typeof event.notes !== "string") return false;
+    ids.add(event.id);
+  }
+  return true;
+}
+
 export function validateProject(value: unknown): string[] {
   if (!value || typeof value !== "object") return ["O arquivo não contém um projeto."];
   const project = value as Partial<Project>;
@@ -219,6 +265,11 @@ export function validateProject(value: unknown): string[] {
       errors.push(`ID de pessoa duplicado: ${person.id}.`);
     }
     personIds.add(person.id);
+    if (person.alternateNames !== undefined && (!Array.isArray(person.alternateNames) ||
+        person.alternateNames.some(name => typeof name !== "string" || !name.trim()))) {
+      errors.push("Nomes alternativos inválidos.");
+    }
+    if (!validEvents(person.events)) errors.push("Eventos pessoais inválidos ou repetidos.");
     if (
       typeof person.givenNames !== "string" ||
       typeof person.surname !== "string" ||
@@ -244,6 +295,8 @@ export function validateProject(value: unknown): string[] {
     }
     if (familyIds.has(family.id)) errors.push(`ID de família duplicado: ${family.id}.`);
     familyIds.add(family.id);
+    if (!validEvents(family.events)) errors.push("Eventos familiares inválidos ou repetidos.");
+    if (family.notes !== undefined && typeof family.notes !== "string") errors.push("Notas familiares inválidas.");
     if (
       typeof family.label !== "string" ||
       !Array.isArray(family.partners) ||

@@ -8,6 +8,10 @@ import {
   removePerson,
   renameProject,
   unlinkPersonFromFamily,
+  updateFamily,
+  removeFamily,
+  type Family,
+  type LifeEvent,
   updatePerson,
   type ChildRelationship,
   type Person,
@@ -128,6 +132,37 @@ function renderHome(): string {
   </section>`;
 }
 
+function eventRow(event?: LifeEvent): string {
+  return `<fieldset class="form-grid event-row" data-event-id="${esc(event?.id ?? crypto.randomUUID())}">
+    <legend>Evento</legend>
+    <label class="field"><span>Tipo ou título</span><input name="title" required placeholder="Batismo, casamento…" value="${esc(event?.title ?? "")}"></label>
+    <label class="field"><span>Data exata ou aproximada</span><input name="date" placeholder="antes de 1920" value="${esc(event?.date ?? "")}"></label>
+    <label class="field field-wide"><span>Lugar</span><input name="place" value="${esc(event?.place ?? "")}"></label>
+    <label class="field field-wide"><span>Notas do evento</span><textarea name="eventNotes">${esc(event?.notes ?? "")}</textarea></label>
+    <button type="button" class="icon-button danger field-wide" data-remove-event>Remover evento</button>
+  </fieldset>`;
+}
+
+function eventEditor(events: LifeEvent[] = []): string {
+  return `<div class="field-wide events">${events.map(eventRow).join("")}
+    <button type="button" class="button button-secondary" data-add-event>+ Adicionar evento</button></div>`;
+}
+
+function readEvents(form: HTMLFormElement): LifeEvent[] {
+  return Array.from(form.querySelectorAll<HTMLElement>("[data-event-id]"), row => {
+    const field = (name: string) =>
+      row.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)!.value.trim();
+    return { id: row.dataset.eventId!, title: field("title"), date: field("date"),
+      place: field("place"), notes: field("eventNotes") };
+  });
+}
+
+function matches(person: Person, term: string): boolean {
+  return [personName(person), person.id, person.birthPlace, person.deathPlace,
+    ...(person.alternateNames ?? []), ...(person.events ?? []).flatMap(e => [e.place, e.title])]
+    .some(value => value.toLocaleLowerCase("pt-BR").includes(term));
+}
+
 function personForm(person?: Person): string {
   const value = (key: keyof Person) =>
     esc((person?.[key] as string | undefined) ?? "");
@@ -137,12 +172,14 @@ function personForm(person?: Person): string {
     <input type="hidden" name="personId" value="${value("id")}" />
     <label class="field"><span>Nomes próprios <b aria-hidden="true">*</b></span><input name="givenNames" required maxlength="120" value="${value("givenNames")}" autocomplete="given-name" /></label>
     <label class="field"><span>Sobrenome</span><input name="surname" maxlength="120" value="${value("surname")}" autocomplete="family-name" /></label>
+    <label class="field field-wide"><span>Nomes alternativos (um por linha)</span><textarea name="alternateNames" rows="2">${esc(person?.alternateNames?.join("\n") ?? "")}</textarea></label>
     <label class="field"><span>Sexo</span><select name="sex"><option value="unknown" ${selected("unknown")}>Não informado</option><option value="female" ${selected("female")}>Feminino</option><option value="male" ${selected("male")}>Masculino</option></select></label>
     <label class="field"><span>Nascimento — data ou texto aproximado</span><input name="birthDate" maxlength="120" placeholder="ex.: cerca de 1900" value="${value("birthDate")}" /></label>
     <label class="field"><span>Nascimento — localidade</span><input name="birthPlace" maxlength="160" value="${value("birthPlace")}" /></label>
     <label class="field"><span>Falecimento — data ou texto aproximado</span><input name="deathDate" maxlength="120" value="${value("deathDate")}" /></label>
     <label class="field"><span>Falecimento — localidade</span><input name="deathPlace" maxlength="160" value="${value("deathPlace")}" /></label>
     <label class="field field-wide"><span>Notas</span><textarea name="notes" rows="3" maxlength="4000">${value("notes")}</textarea></label>
+    ${eventEditor(person?.events)}
     <div class="form-actions field-wide"><button class="button button-primary" type="submit">${person ? "Salvar alterações" : "Adicionar pessoa"}</button>${person ? `<button class="button button-secondary" type="button" data-cancel-edit>Cancelar</button>` : ""}</div>
   </form>`;
 }
@@ -150,17 +187,7 @@ function personForm(person?: Person): string {
 function renderPeople(): string {
   const people = project?.people ?? [];
   const term = query.trim().toLocaleLowerCase("pt-BR");
-  const filteredPeople = people.filter(
-    (person) =>
-      !term ||
-      [
-        personName(person),
-        person.surname,
-        person.id,
-        person.birthPlace,
-        person.deathPlace,
-      ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term)),
-  );
+  const filteredPeople = people.filter(person => matches(person, term));
   return `<section class="split-layout"><div class="panel">
     <div class="section-heading"><div><p class="eyebrow">REGISTRO INDIVIDUAL</p><h3>Adicionar pessoa</h3></div></div>
     ${personForm()}
@@ -169,42 +196,57 @@ function renderPeople(): string {
     <label class="field search-field"><span>Filtrar por nome, identificador ou localidade</span><input data-person-filter type="search" value="${esc(query)}" placeholder="Digite para pesquisar" /></label>
     <div class="person-list">${filteredPeople.length ? filteredPeople.map((person) => `<article class="person-row">
       <div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div>
-      <div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small><small class="id-text">${esc(person.id)}</small></div>
+      <div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small>${person.alternateNames?.length ? `<small>${esc(person.alternateNames.join(" · "))}</small>` : ""}<small class="id-text">${esc(person.id)}</small></div>
       <button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button>
       <button class="icon-button danger" data-delete-person="${esc(person.id)}" aria-label="Excluir ${esc(personName(person))}">Excluir</button>
     </article>`).join("") : `<p class="empty-state">${query ? "Nenhuma pessoa corresponde à pesquisa." : "Nenhuma pessoa cadastrada ainda. Comece pelo formulário ao lado."}</p>`}</div>
   </div></section>`;
 }
 
-function personOptions(): string {
+function personOptions(selected?: string): string {
   return `<option value="">Selecione uma pessoa</option>${(project?.people ?? [])
-    .map((person) => `<option value="${esc(person.id)}">${esc(personName(person))}</option>`)
+    .map(person => `<option value="${esc(person.id)}" ${selected === person.id ? "selected" : ""}>${esc([personName(person), person.birthDate, person.id.slice(0, 8)].filter(Boolean).join(" · "))}</option>`)
     .join("")}`;
 }
 
-function renderFamilies(): string {
+function familyForm(family?: Family): string {
+  const slots = Math.max(2, family?.partners.length ?? 0);
+  return `<form id="family-form" class="form-grid" data-id="${esc(family?.id ?? "")}">
+    <label class="field field-wide"><span>Descrição da união ou família</span><input name="label" maxlength="120" value="${esc(family?.label ?? "")}" placeholder="ex.: família de Ana"></label>
+    ${Array.from({ length: slots }, (_, i) => `<label class="field"><span>Parceiro(a) ${i+1}</span><select data-partner name="partner${i+1}">${personOptions(family?.partners[i])}</select></label>`).join("")}
+    ${family?.children.map(child => `<label class="field field-wide"><span>Filiação de ${esc(fullName(child.personId))}</span>
+      <select name="childType">${(["biological", "adoptive", "unknown"] as const).map(type =>
+        `<option value="${type}" ${child.relationship === type ? "selected" : ""}>${relationshipLabel(type)}</option>`).join("")}</select></label>`).join("") ?? ""}
+    <label class="field field-wide"><span>Notas da família</span><textarea name="notes">${esc(family?.notes ?? "")}</textarea></label>
+    ${eventEditor(family?.events)}
+    <div class="form-actions field-wide"><button class="button button-primary" type="submit">${family ? "Salvar família" : "Criar família"}</button>
+      ${family ? '<button type="button" class="button button-secondary" data-cancel-edit>Cancelar</button>' : ""}</div>
+  </form>`;
+}
+
+function renderFamilies(editing?: Family): string {
   const families = project?.families ?? [];
   return `<section class="split-layout"><div class="panel">
-    <div class="section-heading"><div><p class="eyebrow">UNIÕES E NÚCLEOS</p><h3>Criar família</h3></div></div>
-    ${(project?.people.length ?? 0) < 1 ? `<p class="empty-state">Cadastre ao menos uma pessoa para criar uma família.</p>` : `<form id="family-form" class="form-grid">
-      <label class="field field-wide"><span>Descrição (opcional)</span><input name="label" maxlength="120" placeholder="ex.: família de Ana" /></label>
-      <label class="field"><span>Parceiro(a) 1</span><select name="partner1">${personOptions()}</select></label>
-      <label class="field"><span>Parceiro(a) 2</span><select name="partner2">${personOptions()}</select></label>
-      <div class="form-actions field-wide"><button class="button button-primary" type="submit">Criar família</button></div>
-    </form>`}
-    <hr class="divider" />
+    <div class="section-heading"><div><p class="eyebrow">UNIÕES E NÚCLEOS</p><h3>${editing ? "Editar família" : "Criar família"}</h3></div></div>
+    ${!project?.people.length && !editing ? '<p class="empty-state">Cadastre ao menos uma pessoa para criar uma família.</p>' : familyForm(editing)}
+    ${editing ? "" : `    <hr class="divider" />
     <h3 class="subheading">Adicionar filiação</h3>
     ${families.length && project?.people.length ? `<form id="child-form" class="form-grid">
-      <label class="field field-wide"><span>Família</span><select name="familyId" required>${families.map((family) => `<option value="${esc(family.id)}">${esc(family.label || family.partners.map(fullName).join(" + ") || "Família sem parceiros")}</option>`).join("")}</select></label>
+      <label class="field field-wide"><span>Família</span><select name="familyId" required>${families.map((family, i) => `<option value="${esc(family.id)}">${i + 1}. ${esc(family.label || family.partners.map(fullName).join(" + ") || "Família sem parceiros")}</option>`).join("")}</select></label>
       <label class="field"><span>Filho(a)</span><select name="personId" required>${personOptions()}</select></label>
       <label class="field"><span>Tipo de filiação</span><select name="relationship"><option value="biological">Biológica</option><option value="adoptive">Adotiva</option><option value="unknown">Desconhecida</option></select></label>
       <div class="form-actions field-wide"><button class="button button-secondary" type="submit">Vincular filho(a)</button></div>
-    </form>` : `<p class="muted">Crie uma família e cadastre pessoas para registrar filhos.</p>`}
+    </form>` : `<p class="muted">Crie uma família e cadastre pessoas para registrar filhos.</p>`}`}
   </div><div class="panel">
     <div class="section-heading"><div><p class="eyebrow">${families.length} REGISTROS</p><h3>Famílias</h3></div></div>
-    <div class="family-list">${families.length ? families.map((family) => `<article class="family-card">
-      <div class="family-heading"><span class="action-icon">⌘</span><div><h4>${esc(family.label || "Família")}</h4><div class="family-links">${family.partners.length ? family.partners.map((id) => `<span>${esc(fullName(id))}<button class="unlink-button" data-unlink-role="partner" data-family-id="${esc(family.id)}" data-person-id="${esc(id)}" aria-label="Desvincular ${esc(fullName(id))} desta família">×</button></span>`).join("") : `<small>Sem parceiros vinculados</small>`}</div></div></div>
+    <div class="family-list">${families.length ? families.map((family, i) => `<article class="family-card">
+      <div class="family-heading"><span class="action-icon">⌘</span><div><h4>${i + 1}. ${esc(family.label || "Família")}</h4><div class="family-links">${family.partners.length ? family.partners.map((id) => `<span>${esc(fullName(id))}<button class="unlink-button" data-unlink-role="partner" data-family-id="${esc(family.id)}" data-person-id="${esc(id)}" aria-label="Desvincular ${esc(fullName(id))} desta família">×</button></span>`).join("") : `<small>Sem parceiros vinculados</small>`}</div></div></div>
       <div class="family-children"><span>Filhos e filiação</span>${family.children.length ? `<ul>${family.children.map((child) => `<li>${esc(fullName(child.personId))}<small>${relationshipLabel(child.relationship)}</small><button class="unlink-button" data-unlink-role="child" data-family-id="${esc(family.id)}" data-person-id="${esc(child.personId)}" aria-label="Desvincular ${esc(fullName(child.personId))} desta família">×</button></li>`).join("")}</ul>` : `<p>Nenhum filho vinculado.</p>`}</div>
+      ${family.events?.map(e => `<p class="muted">${esc([e.title, e.date, e.place].filter(Boolean).join(" · "))}</p>`).join("") ?? ""}
+      <div class="form-actions">
+        <button class="icon-button" data-edit-family="${esc(family.id)}">Editar família</button>
+        <button class="icon-button danger" data-delete-family="${esc(family.id)}">Excluir família</button>
+      </div>
     </article>`).join("") : `<p class="empty-state">Ainda não há famílias. Crie uma família acima.</p>`}</div>
   </div></section>`;
 }
@@ -228,15 +270,12 @@ function renderTree(): string {
 
 function renderSearch(): string {
   const term = query.trim().toLocaleLowerCase("pt-BR");
-  const results = (project?.people ?? []).filter((person) =>
-    [personName(person), person.surname, person.id, person.birthPlace, person.deathPlace]
-      .some((value) => value.toLocaleLowerCase("pt-BR").includes(term)),
-  );
+  const results = (project?.people ?? []).filter(person => matches(person, term));
   return `<section class="panel">
-    <div class="section-heading"><div><p class="eyebrow">PESQUISA LOCAL</p><h3>Encontre uma pessoa</h3><p class="muted">A busca usa nomes, sobrenomes, identificadores e localidades.</p></div></div>
+    <div class="section-heading"><div><p class="eyebrow">PESQUISA LOCAL</p><h3>Encontre uma pessoa</h3><p class="muted">Busque por nome, nome alternativo, identificador, evento pessoal ou lugar.</p></div></div>
     <label class="field"><span>Termo de pesquisa</span><input data-search type="search" value="${esc(query)}" placeholder="ex.: Oliveira, Recife ou ID" /></label>
     <p class="result-count">${term ? `${results.length} resultado(s)` : `${project?.people.length ?? 0} pessoas no projeto`}</p>
-    <div class="person-list">${results.map((person) => `<article class="person-row"><div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div><div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small><small class="id-text">${esc(person.id)}</small></div><button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button></article>`).join("") || `<p class="empty-state">${term ? "Nenhuma pessoa corresponde à pesquisa." : "Cadastre pessoas para pesquisá-las."}</p>`}</div>
+    <div class="person-list">${results.map((person) => `<article class="person-row"><div class="avatar" aria-hidden="true">${esc((person.givenNames[0] ?? "?").toLocaleUpperCase("pt-BR"))}</div><div class="person-summary"><strong>${esc(personName(person))}</strong><small>${esc([person.birthDate, person.birthPlace].filter(Boolean).join(" · ") || "Sem dados de nascimento")}</small>${person.alternateNames?.length ? `<small>${esc(person.alternateNames.join(" · "))}</small>` : ""}<small class="id-text">${esc(person.id)}</small></div><button class="icon-button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(personName(person))}">Editar</button></article>`).join("") || `<p class="empty-state">${term ? "Nenhuma pessoa corresponde à pesquisa." : "Cadastre pessoas para pesquisá-las."}</p>`}</div>
   </section>`;
 }
 
@@ -326,6 +365,8 @@ function readPersonForm(form: HTMLFormElement): { id: string; fields: PersonFiel
   return {
     id: String(data.get("personId") ?? ""),
     fields: {
+      alternateNames: String(data.get("alternateNames") ?? "").split("\n").map(name => name.trim()).filter(Boolean),
+      events: readEvents(form),
       givenNames: String(data.get("givenNames") ?? "").trim(),
       surname: String(data.get("surname") ?? "").trim(),
       sex: String(data.get("sex") ?? "unknown") as Person["sex"],
@@ -353,6 +394,29 @@ root.addEventListener("click", (event) => {
     document.querySelector<HTMLElement>("h1")?.focus();
     return;
   }
+  const addEvent = target.closest("[data-add-event]");
+  if (addEvent) {
+    addEvent.insertAdjacentHTML("beforebegin", eventRow());
+    addEvent.previousElementSibling?.querySelector("input")?.focus();
+    return;
+  }
+  const row = target.closest("[data-remove-event]")?.closest("[data-event-id]");
+  if (row) {
+    if (window.confirm("Remover este evento e suas notas ao salvar?")) row.remove();
+    return;
+  }
+  const action = target.closest<HTMLElement>("[data-edit-family], [data-delete-family]")?.dataset;
+  if (action && project) {
+    const family = project.families.find(f => f.id === (action.editFamily ?? action.deleteFamily));
+    if (!family) return;
+    if (action.editFamily) {
+      document.querySelector(".page-content")!.innerHTML = renderFamilies(family);
+      document.querySelector<HTMLInputElement>("#family-form input")?.focus();
+    } else if (window.confirm("Excluir esta família, vínculos, notas e eventos? As pessoas serão mantidas.")) {
+      void commitProject(removeFamily(project, family.id));
+    }
+    return;
+  }
   const editId = target.closest<HTMLElement>("[data-edit-person]")?.dataset
     .editPerson;
   if (editId && project) {
@@ -361,6 +425,7 @@ root.addEventListener("click", (event) => {
     const person = project.people.find((item) => item.id === editId);
     const formContainer = document.querySelector("#person-form");
     if (person && formContainer) {
+      document.querySelector(".section-heading h3")!.textContent = "Editar pessoa";
       formContainer.outerHTML = personForm(person);
       document.querySelector<HTMLInputElement>("[name=givenNames]")?.focus();
       document
@@ -454,11 +519,25 @@ root.addEventListener("submit", async (event) => {
     }
     if (form.id === "family-form") {
       const data = new FormData(form);
-      const partners = [
-        String(data.get("partner1") ?? ""),
-        String(data.get("partner2") ?? ""),
-      ].filter(Boolean);
-      await commitProject(addFamily(project, String(data.get("label") ?? ""), partners));
+      const partners = Array.from(form.querySelectorAll<HTMLSelectElement>("[data-partner]"),
+        select => select.value).filter(Boolean);
+      const label = String(data.get("label") ?? "").trim();
+      const details = { notes: String(data.get("notes") ?? "").trim(), events: readEvents(form) };
+      const family = project.families.find(item => item.id === form.dataset.id);
+      if (!family) {
+        await commitProject(addFamily(project, label, partners, details));
+        return;
+      }
+      const types = data.getAll("childType");
+      const children = family.children.map((child, i) => ({
+        ...child, relationship: types[i] as ChildRelationship,
+      }));
+      const next = updateFamily(project, { ...family, ...details, label, partners, children });
+      if ((family.partners.some(id => !partners.includes(id)) ||
+          (children.length && partners.some(id => !family.partners.includes(id))) ||
+          children.some((child, i) => child.relationship !== family.children[i].relationship)) &&
+          !window.confirm("Alterar os vínculos desta família? Os parceiros se aplicam a todos os filhos. As pessoas serão mantidas.")) return;
+      await commitProject(next);
       return;
     }
     if (form.id === "child-form") {
