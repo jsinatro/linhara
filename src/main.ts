@@ -127,7 +127,7 @@ function personForm(person?: Person): string {
   const selected = (sex: string) =>
     person?.sex === sex ? "selected" : "";
   return `<form id="person-form" class="form-grid">
-    <input type="hidden" name="id" value="${value("id")}" />
+    <input type="hidden" name="personId" value="${value("id")}" />
     <label class="field"><span>Nomes próprios <b aria-hidden="true">*</b></span><input name="givenNames" required maxlength="120" value="${value("givenNames")}" autocomplete="given-name" /></label>
     <label class="field"><span>Sobrenome</span><input name="surname" maxlength="120" value="${value("surname")}" autocomplete="family-name" /></label>
     <label class="field"><span>Sexo</span><select name="sex"><option value="unknown" ${selected("unknown")}>Não informado</option><option value="female" ${selected("female")}>Feminino</option><option value="male" ${selected("male")}>Masculino</option></select></label>
@@ -322,7 +322,7 @@ function render(): void {
 function readPersonForm(form: HTMLFormElement): { id: string; fields: PersonFields } {
   const data = new FormData(form);
   return {
-    id: String(data.get("id") ?? ""),
+    id: String(data.get("personId") ?? ""),
     fields: {
       givenNames: String(data.get("givenNames") ?? "").trim(),
       surname: String(data.get("surname") ?? "").trim(),
