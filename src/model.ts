@@ -1,3 +1,5 @@
+import { validateEvidence, type Citation, type Source } from "./evidence.ts";
+
 export type ChildRelationship = "biological" | "adoptive" | "unknown";
 export type PersonSex = "female" | "male" | "unknown";
 
@@ -38,6 +40,8 @@ export interface Family {
 }
 
 export interface Project {
+  sources?: Source[];
+  citations?: Citation[];
   schemaVersion: 1;
   id: string;
   name: string;
@@ -345,7 +349,7 @@ export function validateProject(value: unknown): string[] {
   ) {
     errors.push("Ciclo ancestral inválido.");
   }
-  return errors;
+  return errors.length ? errors : validateEvidence(project as Project);
 }
 
 function hasAncestryCycle(
@@ -390,4 +394,10 @@ export function parseBackup(text: string): Project {
   }
   assertValidProject(value);
   return value;
+}
+
+export function saveEvidence(project: Project, changes: Pick<Project, "sources" | "citations">): Project {
+  const next = touch(project, changes);
+  assertValidProject(next);
+  return next;
 }
