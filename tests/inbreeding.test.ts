@@ -8,19 +8,18 @@ const family = (id: string, partners: string[], children: [string, ChildRelation
 const project = (ids: string[], families: Family[]): Project => ({ ...createProject("Teste sintético"), people: ids.map(person), families });
 
 function cousinParents(degree: 1 | 2): Project {
-  const ids = ["root", "P", "Q", "Psp", "Qsp", "S1", "S2", "G1", "G2", "H1", "H2", "A1", "A2", "B1", "B2"];
+  const ids = ["root", "P", "Q", "Psp", "Qsp", "G1", "G2", "A1", "B1", "C1", "D1"];
   const f: Family[] = [];
   if (degree === 1) {
     f.push(family("grandparents", ["G1", "G2"], [["S1", "biological"], ["S2", "biological"]]));
     f.push(family("p-parents", ["S1", "A1"], [["P", "biological"]]));
     f.push(family("q-parents", ["S2", "B1"], [["Q", "biological"]]));
   } else {
-    f.push(family("great-grandparents-1", ["H1", "H2"], [["A1", "biological"], ["A2", "biological"]]));
-    f.push(family("great-grandparents-2", ["H1", "H2"], [["B1", "biological"], ["B2", "biological"]]));
-    f.push(family("grandparents-1", ["A1", "A2"], [["S1", "biological"]]));
-    f.push(family("grandparents-2", ["B1", "B2"], [["S2", "biological"]]));
-    f.push(family("great-great-1", ["S1", "Psp"], [["P", "biological"]]));
-    f.push(family("great-great-2", ["S2", "Qsp"], [["Q", "biological"]]));
+    f.push(family("shared-great-grandparents", ["G1", "G2"], [["A1", "biological"], ["B1", "biological"]]));
+    f.push(family("branch-1", ["A1", "Psp"], [["C1", "biological"]]));
+    f.push(family("branch-2", ["B1", "Qsp"], [["D1", "biological"]]));
+    f.push(family("cousin-generation-1", ["C1", "Psp"], [["P", "biological"]]));
+    f.push(family("cousin-generation-2", ["D1", "Qsp"], [["Q", "biological"]]));
   }
   f.push(family("root", ["P", "Q"], [["root", "biological"]]));
   return project(ids, f);
@@ -39,9 +38,11 @@ test("primos de segundo grau: F = 1/64", async () => {
 });
 
 test("ancestral já endogâmico entra no cálculo por A[i,i]", async () => {
-  const ids = ["root", "P", "Q", "X", "S1", "S2", "M1", "M2", "G1", "G2"];
+  const ids = ["root", "P", "Q", "X", "S1", "S2", "M1", "M2", "G1", "G2", "A", "B", "SA", "SB"];
   const families = [
-    family("shared-grandparents", ["G1", "G2"], [["S1", "biological"], ["S2", "biological"]]),
+    family("shared-grandparents", ["G1", "G2"], [["A", "biological"], ["B", "biological"]]),
+    family("cousin-branch-a", ["A", "SA"], [["S1", "biological"]]),
+    family("cousin-branch-b", ["B", "SB"], [["S2", "biological"]]),
     family("cousin-union", ["S1", "S2"], [["X", "biological"]]),
     family("x-child-1", ["X", "M1"], [["P", "biological"]]),
     family("x-child-2", ["X", "M2"], [["Q", "biological"]]),
