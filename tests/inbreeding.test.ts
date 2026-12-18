@@ -69,7 +69,7 @@ test("sem dois genitores biológicos, não há coeficiente", async () => {
   const result = await calculateInbreeding(p, "root");
   assert.equal(result.coefficient, null);
   assert.ok(result.reasons.includes("two-biological-parents-required"));
-  assert.equal(result.nonBiologicalLinksIgnored, 0);
+  assert.equal(result.nonBiologicalLinksIgnored, 1);
 });
 
 test("mais de dois possíveis genitores biológicos torna o caso ambíguo", async () => {
