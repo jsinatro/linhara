@@ -1,0 +1,30 @@
+Linhara · Importação GEDCOM
+Versão 5.5.1 · UTF-8
+4 pessoas · 2 famílias · 3 filiações · 3 eventos adicionais · 1 fonte · 5 citações
+Erros (0)
+Avisos (5)
+Linha 1 · HEAD: metadados do gerador e do remetente não são incorporados ao projeto.
+Linha 10 · INDI: nomes alternativos mantidos como texto.
+Linha 24 · NOTE: nota compartilhada copiada como texto local.
+Linha 8 · SUBM: estrutura não incorporada (desconhecida, repetida ou fora do subconjunto).
+Linha 9 · NAME: estrutura não incorporada (desconhecida, repetida ou fora do subconjunto).
+Subconjunto 5.5.1. Mantenha o original e o backup JSON.
+
+Linhara · Exportação GEDCOM
+Versão 5.5.1 · UTF-8
+4 pessoas · 2 famílias · 3 filiações · 3 eventos adicionais · 1 fonte · 5 citações
+Erros (0)
+Avisos (2)
+Identificadores de intercâmbio são gerados novamente. Nome e histórico do projeto ficam no backup JSON.
+Datas e lugares são textuais. A sintaxe de datas livres não é validada. Outros programas podem ignorar extensões _L.
+Subconjunto 5.5.1. Mantenha o original e o backup JSON.
+
+Linhara · Reimportação GEDCOM
+Versão 5.5.1 · UTF-8
+4 pessoas · 2 famílias · 3 filiações · 3 eventos adicionais · 1 fonte · 5 citações
+Erros (0)
+Avisos (1)
+Linha 10 · INDI: nomes alternativos mantidos como texto.
+Subconjunto 5.5.1. Mantenha o original e o backup JSON.
+
+Segunda exportação idêntica à primeira (1066 bytes).

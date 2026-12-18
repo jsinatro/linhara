@@ -50,8 +50,7 @@ compativelmente e adicionar testes de migração. Falhas de leitura ou escrita
 são apresentadas à pessoa usuária.
 
 Backup JSON contém o projeto completo e `schemaVersion`. Restauração valida o
-esquema e as referências antes da confirmação de substituição. GEDCOM não é
-aceito nesta entrega.
+esquema e as referências antes da confirmação de substituição. O [intercâmbio GEDCOM](gedcom.md) usa src/gedcom e o mesmo validador antes de substituir o projeto. Notas e indicadores de nascimento e falecimento são opcionais no modelo v1.
 
 ## Fontes e evidências
 
@@ -67,7 +66,7 @@ Referências são texto local, sem anexos e sem carregamento remoto.
 
 ## Limites e próximos módulos
 
-Esta versão não oferece GEDCOM, auditoria, visualização navegável de
+Esta versão não oferece auditoria, visualização navegável de
 grandes árvores ou análise matemática de endogamia. O motor de grafos futuro
 deverá ser independente da UI e documentar cobertura, premissas e limites antes
 de produzir coeficientes. Nenhuma inferência genética pode ser apresentada como
