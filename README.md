@@ -47,15 +47,22 @@ nem enviados pelo workflow.
 ## MVP disponível
 
 - Criar um projeto e cadastrar, editar, pesquisar e excluir pessoas com
-  confirmação.
+  confirmação. Pesquisar também por nomes alternativos, eventos pessoais e lugares.
+- Em **Pessoas** ou **Famílias**, usar **Adicionar evento** para registrar um
+  título, data livre (ex. “entre 1890 e 1895”), lugar e notas. Salvar no
+  formulário correspondente.
 - Registrar múltiplas famílias, parceiros opcionais e filiação biológica,
-  adotiva ou desconhecida.
+  adotiva ou desconhecida. Para outra união, crie outra família selecionando
+  a mesma pessoa. Use **Editar família** para corrigir parceiros ou filiações.
+  O botão × desfaz apenas um vínculo. **Excluir família** remove o núcleo,
+  seus eventos e vínculos, mantendo as pessoas. **Excluir** em Pessoas remove
+  a pessoa e seus vínculos em todas as famílias.
 - Salvar automaticamente no IndexedDB deste navegador.
 - Exportar/restaurar backup JSON após validação e confirmação.
 - Visualizar núcleos familiares, usar tema claro/escuro e telas responsivas.
 
 As telas de Fontes, Endogamia e Auditoria indicam claramente que estão em
-desenvolvimento. GEDCOM, árvore gráfica navegável, eventos, fontes e análises
+desenvolvimento. GEDCOM, árvore gráfica navegável, fontes e análises
 genealógicas não estão incluídos no MVP.
 
 ## Privacidade e dados

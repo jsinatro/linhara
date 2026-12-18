@@ -28,8 +28,15 @@ entrega e evitam runtime adicional. O build estático usa `/linhara/` para Pages
 `Project` contém pessoas e famílias. Uma família agrupa zero ou mais parceiros
 e filiações para filhos; cada filiação é `biological`, `adoptive` ou `unknown`.
 Esse formato admite uniões múltiplas, dados de parceria incompletos e um mesmo
-indivíduo em diferentes linhagens. O MVP ainda não modela eventos, locais
-normalizados, fontes, citações ou mídias; notas pertencem à pessoa.
+indivíduo em diferentes linhagens. A filiação vale para o núcleo inteiro.
+Para tipos distintos por responsável, use núcleos separados.
+
+Pessoas aceitam `alternateNames` e pessoas e famílias aceitam `events`.
+Cada evento tem ID estável dentro do registro, título, data, lugar textual e
+notas. Famílias também aceitam `notes`. São campos opcionais no documento v1.
+A ausência desses campos equivale a listas ou textos vazios na interface.
+A leitura não regrava o projeto nem altera o esquema IndexedDB.
+Lugares não são normalizados.
 
 Datas são texto livre para permitir aproximações sem inventar precisão. Não são
 interpretadas como datas cronológicas e não devem alimentar cálculos.
@@ -54,6 +61,5 @@ deverá ser independente da UI e documentar cobertura, premissas e limites antes
 de produzir coeficientes. Nenhuma inferência genética pode ser apresentada como
 medição de DNA.
 
-Não há alegação de paridade com RootsMagic. A tabela oficial de recursos
-gratuitos e pagos da versão 12 ainda precisa ser verificada antes de qualquer
-comparação.
+A [comparação oficial](https://www.rootsmagic.com/rootsmagic/essentials)
+serve como referência funcional, sem alegação de paridade.
