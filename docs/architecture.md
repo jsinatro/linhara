@@ -103,3 +103,28 @@ Fundadores sem ascendência registrada são presumidos mutuamente não aparentad
 A interface informa número de ancestrais incluídos, profundidade, vínculos biológicos, fundadores presumidos, lacunas de genitor e vínculos não biológicos ignorados. O coeficiente descreve uma expectativa matemática sob o pedigree e não mede DNA, segmentos compartilhados, ancestralidade populacional ou parentesco genético observado. Datas textuais e sobrenomes não participam do cálculo.
 
 Redes endogâmicas populacionais e análises de múltiplos casais ficam fora desta entrega.
+
+
+## Auditoria, busca e desempenho (etapa 9)
+
+`src/audit.ts` é um analisador puro e somente de leitura. Não chama operações de edição, não salva dados e não produz mutações. Os achados têm código, gravidade, entidade relacionada e descrição. A interface permite filtrar gravidade e abrir a ficha/família para revisão; nenhuma ação automática de reparo é oferecida.
+
+### Regras e gravidade
+
+- **Crítica:** IDs duplicados, referências de parceiro/filho quebradas, vínculos malformados, pessoa simultaneamente parceira e filha no mesmo núcleo, tipo de filiação inválido, ciclo de parentesco, nascimento posterior ao falecimento, genitor nascido depois do filho, genitor falecido antes do nascimento, fonte/citação com referência quebrada.
+- **Atenção:** parceiro/filho repetido, mais de dois genitores biológicos, mesmo par com tipos de filiação conflitantes, evento fora do intervalo de vida, candidatos a duplicata e fatos explicitamente marcados como `Sem fonte`.
+- **Informativa:** fatos sem citação associada. Ausência de citação no software não prova falsidade histórica.
+
+### Datas e duplicatas
+
+O parser reconhece ano isolado, ISO `YYYY-MM-DD`, GEDCOM `DD MMM YYYY`, `ABT/BEF/AFT`, `BET ... AND ...` e equivalentes simples em português. Comparações só geram alerta quando os intervalos são incompatíveis sem sobreposição. Datas livres não reconhecidas são contabilizadas e ignoradas, não interpretadas por aproximação automática.
+
+Candidatos a duplicata usam nome normalizado e nascimento idêntico: data exata, ou ano junto com local de nascimento. O algoritmo não mescla fichas. Homônimos, gêmeos, grafias variantes, datas aproximadas, apelidos e pessoas com documentação incompleta podem causar falsos positivos ou falsos negativos.
+
+### Worker e busca
+
+`src/audit.worker.ts` executa a auditoria em Web Worker via `new Worker(new URL(..., import.meta.url))`. Se Worker não existir ou falhar, há fallback síncrono. O grafo visual já tem paginação e limite de 120 nós; por isso esta etapa não migra o layout da árvore para Worker. A busca usa `src/search.ts`, normalização sem acentos e índice `WeakMap` por objeto Project, reaproveitado nas telas de pessoas, pesquisa e navegador genealógico.
+
+### Regressão e limites
+
+Testes cobrem auditoria não destrutiva, parser de datas, busca indexada, edição de pessoas/famílias, backup JSON, ida e volta GEDCOM e cálculo de endogamia. Testes IndexedDB e GEDCOM existentes continuam sendo executados pela suíte completa. A auditoria não verifica conteúdo de documentos, autenticidade de fontes, identidade civil, validade jurídica, consanguinidade genética ou verdade de datas; depende da qualidade dos registros inseridos.

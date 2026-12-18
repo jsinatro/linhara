@@ -142,3 +142,14 @@ MIT; consulte [LICENSE](LICENSE).
 Em **Endogamia**, selecione uma pessoa para estimar o coeficiente genealógico de endogamia de Wright. O cálculo exige dois genitores biológicos registrados e usa a matriz de parentesco para incorporar múltiplos caminhos e ancestrais já endogâmicos. Pais repetidos em mais de um núcleo são deduplicados por ID.
 
 O resultado é sempre condicional à hipótese de fundadores não aparentados e não endogâmicos. Se faltarem genitores essenciais, houver ambiguidade de mais de dois possíveis genitores biológicos ou a profundidade for insuficiente, o sistema não fornece coeficiente. Filiações adotivas/desconhecidas não são consideradas biológicas. O coeficiente não é uma medição de DNA. Redes endogâmicas populacionais não fazem parte desta etapa.
+
+
+## Auditoria genealógica (etapa 9)
+
+A tela **Auditoria** executa uma verificação não destrutiva e classifica achados como críticos, atenção ou informativos. Examina identificadores e referências quebradas, vínculos duplicados, conflitos de filiação, ciclos, datas cronologicamente incompatíveis, possíveis fichas duplicadas e fatos sem citação. Nenhum dado é corrigido, excluído ou mesclado.
+
+A interpretação de datas é deliberadamente conservadora: anos, datas ISO, datas GEDCOM com meses em inglês e alguns qualificadores/intervalos são comparados. Textos não reconhecidos são contabilizados, não adivinhados. Candidatos a duplicata exigem coincidência de nome normalizado e nascimento; são apenas pistas para revisão humana.
+
+A auditoria roda em Web Worker quando disponível, para não bloquear a interface em projetos maiores. Se Worker não estiver disponível ou falhar, usa execução local de contingência. A busca de pessoas mantém um índice normalizado em memória por versão imutável do projeto, incluindo nomes alternativos, datas, localidades e eventos. O navegador descarta esse índice quando uma nova versão do projeto é criada.
+
+Os testes de regressão cobrem edição, backup JSON, importação/exportação GEDCOM e cálculo de endogamia. A árvore genealógica mantém limite visual de 120 nós por página; esta etapa não altera o modelo de dados nem o formato de backup.

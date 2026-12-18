@@ -72,9 +72,20 @@ with sync_playwright() as pw:
         check_no_overflow(page)
         page.reload();page.locator("[data-view=tree]").click()
         assert page.locator(".kin-heading h2").inner_text()=="Ana Exemplo"
+        page.locator("[data-view=audit]").click()
+        page.locator("[data-audit-run]").click()
+        page.locator(".audit-summary").wait_for(timeout=15000)
+        assert page.locator(".audit-issue").count()>0
+        assert page.locator("#audit-results").get_attribute("aria-busy")=="false"
+        check_no_overflow(page)
+        page.locator("[data-view=search]").click()
+        page.locator("[data-search]").fill("ana")
+        assert page.locator(".person-list .person-row").count()>=1
+        page.locator(".skip-link").focus()
+        assert page.locator(".skip-link").evaluate("(e)=>getComputedStyle(e).transform==='matrix(1, 0, 0, 1, 0, 0)'")
         saved=page.evaluate("""async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('linhara-local',1);r.onsuccess=()=>res(r.result);r.onerror=rej});return await new Promise(res=>{const r=db.transaction('projects').objectStore('projects').get('active-project');r.onsuccess=()=>res(r.result.project)})}""")
         assert saved==project, "project modified"
         assert not errors,errors
-        print(f"PASS {width}px: ficha, família, 2 orientações, zoom, pan, filtro, 40/80/120, IndexedDB intacto, sem overflow ou erros JS")
+        print(f"PASS {width}px: ficha, família, árvore, zoom, pan, filtro, auditoria worker, busca indexada, teclado, 40/80/120, IndexedDB intacto, sem overflow ou erros JS")
         context.close()
     browser.close()

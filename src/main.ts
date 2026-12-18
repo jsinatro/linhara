@@ -7,6 +7,9 @@ import { renderKinship, renderKinshipResults } from "./kinship-ui.ts";
 import { analyzePedigree } from "./pedigree.ts";
 import { renderPedigree, renderPedigreeResults } from "./pedigree-ui.ts";
 import { calculateInbreeding } from "./inbreeding.ts";
+import { runAuditInWorker, type AuditReport, type AuditSeverity } from "./audit.ts";
+import { renderAudit, renderAuditResults } from "./audit-ui.ts";
+import { searchPeople } from "./search.ts";
 import { renderInbreeding, renderInbreedingResults } from "./inbreeding-ui.ts";
 import {
   addChild,
@@ -72,6 +75,7 @@ let saving = false;
 let kinshipController: AbortController | undefined;
 let pedigreeController: AbortController | undefined;
 let inbreedingController: AbortController | undefined;
+let auditReport: AuditReport | undefined;
 
 function notify(message: string, isError = false): void {
   const status = document.querySelector<HTMLElement>("#status");
@@ -97,6 +101,7 @@ async function commitProject(next: Project, destination = view): Promise<boolean
     root!.inert = false;
   }
   project = next;
+  auditReport = undefined;
   view = destination;
   query = "";
   saveState = "Salvo localmente às " + new Date().toLocaleTimeString("pt-BR");
@@ -164,12 +169,6 @@ function readEvents(form: HTMLFormElement): LifeEvent[] {
   });
 }
 
-function matches(person: Person, term: string): boolean {
-  return [personName(person), person.id, person.birthPlace, person.deathPlace,
-    ...(person.alternateNames ?? []), ...(person.events ?? []).flatMap(e => [e.place, e.title])]
-    .some(value => value.toLocaleLowerCase("pt-BR").includes(term));
-}
-
 function personForm(person?: Person): string {
   const value = (key: keyof Person) =>
     esc((person?.[key] as string | undefined) ?? "");
@@ -196,7 +195,7 @@ function personForm(person?: Person): string {
 function renderPeople(): string {
   const people = project?.people ?? [];
   const term = query.trim().toLocaleLowerCase("pt-BR");
-  const filteredPeople = people.filter(person => matches(person, term));
+  const filteredPeople = project ? searchPeople(project, term) : [];
   return `<section class="split-layout"><div class="panel">
     <div class="section-heading"><div><p class="eyebrow">REGISTRO INDIVIDUAL</p><h3>Adicionar pessoa</h3></div></div>
     ${personForm()}
@@ -272,7 +271,7 @@ function renderTree(): string {
 
 function renderSearch(): string {
   const term = query.trim().toLocaleLowerCase("pt-BR");
-  const results = (project?.people ?? []).filter(person => matches(person, term));
+  const results = project ? searchPeople(project, term) : [];
   return `<section class="panel">
     <div class="section-heading"><div><p class="eyebrow">PESQUISA LOCAL</p><h3>Encontre uma pessoa</h3><p class="muted">Busque por nome, nome alternativo, identificador, evento pessoal ou lugar.</p></div></div>
     <label class="field"><span>Termo de pesquisa</span><input data-search type="search" value="${esc(query)}" placeholder="ex.: Oliveira, Recife ou ID" /></label>
@@ -305,9 +304,6 @@ function renderSettings(): string {
   </div></section>`;
 }
 
-function renderPlaceholder(title: string, description: string): string {
-  return `<section class="panel narrow-panel development-panel"><span class="development-mark" aria-hidden="true">◌</span><p class="eyebrow">EM DESENVOLVIMENTO</p><h3>${title}</h3><p>${description}</p><p class="muted">Esta tela não analisa nem altera seus registros nesta versão.</p></section>`;
-}
 
 function content(): string {
   switch (view) {
@@ -334,7 +330,7 @@ function content(): string {
     case "endogamy":
       return renderInbreeding(project!);
     case "audit":
-      return renderPlaceholder("Auditoria genealógica", "Relatórios de integridade e hipóteses de pesquisa serão adicionados após a implementação das fontes e evidências.");
+      return renderAudit(project!, auditReport);
   }
 }
 
@@ -352,7 +348,7 @@ function render(): void {
       <nav aria-label="Navegação principal">${navigation.map((item) => `<button class="nav-item ${item.id === view ? "active" : ""}" data-view="${item.id}" ${item.id === view ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${item.icon}</span>${item.label}</button>`).join("")}</nav>
       <div class="sidebar-bottom"><span class="privacy-dot"></span><span>Dados locais e privados</span><small>${esc(project.name)}</small></div>
     </aside>
-    <main class="main-content"><header class="topbar"><div><p class="breadcrumb">Projeto <span>/</span> ${active.label}</p><h1 tabindex="-1">${active.label}</h1></div><div class="topbar-actions"><span class="save-indicator" role="status"><i></i>${esc(saveState)}</span><button class="theme-button" data-theme-toggle aria-label="Alternar tema claro ou escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button></div></header>
+    <main class="main-content" id="main-content"><a class="skip-link" href="#page-title">Pular para o conteúdo</a><header class="topbar"><div><p class="breadcrumb">Projeto <span>/</span> ${active.label}</p><h1 id="page-title" tabindex="-1">${active.label}</h1></div><div class="topbar-actions"><span class="save-indicator" role="status"><i></i>${esc(saveState)}</span><button class="theme-button" data-theme-toggle aria-label="Alternar tema claro ou escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button></div></header>
       <div id="status" class="status-message" role="status" aria-live="polite"></div><div class="page-content">${content()}</div>
     </main></div>`;
   if (view === "tree") genealogy.bind(root!, project, render);
@@ -421,6 +417,37 @@ function handleClick(event: Event): void {
     query = "";
     render();
     document.querySelector<HTMLElement>("h1")?.focus();
+    return;
+  }
+  const auditFilter = target.closest<HTMLElement>("[data-audit-filter]")?.dataset.auditFilter as AuditSeverity | "all" | undefined;
+  if (auditReport && auditFilter) {
+    const panel = document.querySelector<HTMLElement>("#audit-results");
+    if (panel) panel.innerHTML = renderAuditResults(auditReport, auditFilter);
+    return;
+  }
+  if (target.closest("[data-audit-run]") && project) {
+    const snapshot = project;
+    const panel = document.querySelector<HTMLElement>("#audit-results");
+    if (panel) { panel.setAttribute("aria-busy", "true"); panel.innerHTML = '<p class="muted" role="status">Examinando registros sem modificá-los…</p>'; }
+    void runAuditInWorker(snapshot).then(report => {
+      if (project !== snapshot || view !== "audit") return;
+      auditReport = report;
+      const current = document.querySelector<HTMLElement>("#audit-results");
+      if (current) { current.innerHTML = renderAuditResults(report); current.setAttribute("aria-busy", "false"); }
+    });
+    return;
+  }
+  const auditPerson = target.closest<HTMLElement>("[data-audit-open-person]")?.dataset.auditOpenPerson;
+  if (project && auditPerson && project.people.some(p => p.id === auditPerson)) {
+    genealogy.open(auditPerson, project);
+    view = "tree"; render();
+    document.querySelector<HTMLElement>("h1")?.focus();
+    return;
+  }
+  const auditFamily = target.closest<HTMLElement>("[data-audit-open-family]")?.dataset.auditOpenFamily;
+  if (project && auditFamily) {
+    const family = project.families.find(f => f.id === auditFamily);
+    if (family) { view = "families"; render(); document.querySelector(".page-content")!.innerHTML = renderFamilies(family); document.querySelector<HTMLInputElement>("#family-form input")?.focus(); }
     return;
   }
   const openPerson = target.closest<HTMLElement>("[data-open-person]")?.dataset.openPerson;
