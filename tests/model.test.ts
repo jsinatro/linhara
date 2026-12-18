@@ -9,6 +9,8 @@ import {
   removePerson,
   unlinkPersonFromFamily,
   updatePerson,
+  updateFamily,
+  removeFamily,
   validateProject,
   type PersonFields,
 } from "../src/model.ts";
@@ -170,4 +172,27 @@ test("backup com BOM preserva IDs, acentos e vínculos de múltiplas origens", (
   assert.deepEqual(parseBackup("\uFEFF" + JSON.stringify(project)), project);
   project.families[0].children[0].personId = "ausente";
   assert.throws(() => parseBackup(JSON.stringify(project)), /inexistente/);
+});
+
+test("edita uniões e filiações sem duplicar o ancestral comum nem aceitar ciclos", () => {
+  let p = createProject("Ramos");
+  for (const name of ["Raiz", "A", "B", "C"]) p = addPerson(p, fields(name));
+  const [root, a, b, c] = p.people;
+  for (const [parents, child] of [
+    [[root.id], a.id], [[root.id], b.id], [[a.id, b.id], c.id],
+  ] as const) {
+    p = addFamily(p, "", [...parents]);
+    p = addChild(p, p.families.at(-1)!.id, child, "biological");
+  }
+  const family = p.families[0];
+  assert.throws(() => updateFamily(p, { ...family, partners: [c.id] }), /Ciclo/);
+  assert.throws(() => updateFamily(p, { ...family, partners: ["ausente"] }), /inexistente/);
+  p = updateFamily(p, { ...family, label: "União", notes: "Teste",
+    children: [{ personId: a.id, relationship: "adoptive" }] });
+  assert.equal(p.families[0].id, family.id);
+  assert.equal(p.families[0].children[0].relationship, "adoptive");
+  assert.deepEqual(parseBackup(JSON.stringify(p)), p);
+  const next = removeFamily(p, family.id);
+  assert.deepEqual(next.people, p.people);
+  assert.deepEqual(next.families, p.families.slice(1));
 });
