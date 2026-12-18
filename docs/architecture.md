@@ -53,9 +53,21 @@ Backup JSON contém o projeto completo e `schemaVersion`. Restauração valida o
 esquema e as referências antes da confirmação de substituição. GEDCOM não é
 aceito nesta entrega.
 
+## Fontes e evidências
+
+Os campos opcionais `sources` e `citations` são lidos como listas vazias quando
+ausentes. O armazenamento continua v1, sem reescrever registros antigos ao abrir.
+Cada citação registra uma avaliação manual independente. Apenas “Sem fonte”
+usa `sourceId: null`. O destino contém tipo e ID do titular, mais o ID local do
+evento ou da pessoa vinculada quando aplicável. Filiação identifica o vínculo
+entre filho e núcleo familiar. Nascimento e falecimento pertencem à pessoa.
+A edição de datas ou tipos preserva o vínculo e exige revisão humana das conclusões.
+A validação impede referências órfãs ao importar, editar, excluir ou desvincular.
+Referências são texto local, sem anexos e sem carregamento remoto.
+
 ## Limites e próximos módulos
 
-Esta versão não oferece GEDCOM, fontes, auditoria, visualização navegável de
+Esta versão não oferece GEDCOM, auditoria, visualização navegável de
 grandes árvores ou análise matemática de endogamia. O motor de grafos futuro
 deverá ser independente da UI e documentar cobertura, premissas e limites antes
 de produzir coeficientes. Nenhuma inferência genética pode ser apresentada como

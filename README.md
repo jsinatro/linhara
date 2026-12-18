@@ -61,8 +61,22 @@ nem enviados pelo workflow.
 - Exportar/restaurar backup JSON após validação e confirmação.
 - Visualizar núcleos familiares, usar tema claro/escuro e telas responsivas.
 
-As telas de Fontes, Endogamia e Auditoria indicam claramente que estão em
-desenvolvimento. GEDCOM, árvore gráfica navegável, fontes e análises
+## Fontes e citações
+
+1. Em **Fontes**, registre título, referência e notas. Clique em **Salvar fonte**.
+2. Clique em **Citar** e selecione uma pessoa, nascimento, falecimento, evento,
+   união, parceiro ou filiação. Informe a página ou termo e justifique sua avaliação.
+3. Use **Documentada** para evidência direta, **Inferida** para uma conclusão
+   indireta e **Contestada** para uma afirmação em disputa. **Nova citação →
+   Sem fonte** permite registrar uma pendência sem selecionar documento.
+4. Clique em **Ver citações** para localizar os usos da fonte. Antes de remover
+   uma fonte ou registro citado, edite ou exclua as citações que dependem dele.
+
+As avaliações são manuais e podem divergir. Nenhum documento é enviado ou
+consultado. O backup JSON inclui as referências, citações e notas.
+
+As telas de Endogamia e Auditoria indicam claramente que estão em
+desenvolvimento. GEDCOM, árvore gráfica navegável e análises
 genealógicas não estão incluídos no MVP.
 
 ## Privacidade e dados
