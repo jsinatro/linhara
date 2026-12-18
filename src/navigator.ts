@@ -5,7 +5,6 @@ import { searchPeople, normalizeSearchTerm } from "./search.ts";
 
 type Mode = "profile" | "family" | "ancestors" | "descendants" | "all";
 const modes: [Mode, string][] = [["profile", "Ficha"], ["family", "Família"], ["ancestors", "Ascendência"], ["descendants", "Descendência"], ["all", "Todos os núcleos"]];
-const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 const personTitle = (p: Person) => [personName(p), p.birthDate, p.id].filter(Boolean).join(" · ");
 const nameButton = (p: Person) => `<button class="kin-link" data-open-person="${esc(p.id)}" title="${esc(personTitle(p))}">${esc(personName(p))}</button>`;
 const datePlace = (date: string, place: string) => [date, place].filter(Boolean).join(" · ") || "Não informado";
