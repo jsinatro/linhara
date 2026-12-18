@@ -2,6 +2,8 @@ import { GenealogyNavigator } from "./navigator.ts";
 import { gedcomPanel, previewImport, previewExport } from "./gedcom/panel.ts";
 import { esc } from "./html.ts";
 import { renderSources, readEvidence, deleteEvidence } from "./sources.ts";
+import { findCommonAncestors } from "./kinship.ts";
+import { renderKinship, renderKinshipResults } from "./kinship-ui.ts";
 import {
   addChild,
   addFamily,
@@ -30,6 +32,7 @@ type View =
   | "people"
   | "families"
   | "tree"
+  | "kinship"
   | "sources"
   | "search"
   | "endogamy"
@@ -42,6 +45,7 @@ const navigation: { id: View; label: string; icon: string }[] = [
   { id: "people", label: "Pessoas", icon: "◉" },
   { id: "families", label: "Famílias", icon: "⌘" },
   { id: "tree", label: "Árvore", icon: "⌁" },
+  { id: "kinship", label: "Ancestrais comuns", icon: "⇄" },
   { id: "sources", label: "Fontes", icon: "▤" },
   { id: "search", label: "Pesquisa", icon: "⌕" },
   { id: "endogamy", label: "Endogamia", icon: "◈" },
@@ -59,6 +63,7 @@ let view: View = "home";
 let query = "";
 let saveState = "Carregando dados locais…";
 let saving = false;
+let kinshipController: AbortController | undefined;
 
 function notify(message: string, isError = false): void {
   const status = document.querySelector<HTMLElement>("#status");
@@ -306,6 +311,8 @@ function content(): string {
       return renderFamilies();
     case "tree":
       return renderTree();
+    case "kinship":
+      return renderKinship(project!);
     case "search":
       return renderSearch();
     case "backup":
@@ -523,6 +530,11 @@ function handleClick(event: Event): void {
     }
     return;
   }
+  if (target.closest("[data-kin-cancel]")) {
+    kinshipController?.abort();
+    notify("Solicitação de cancelamento enviada.");
+    return;
+  }
   if (target.closest("[data-theme-toggle]")) {
     const next =
       document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -571,6 +583,22 @@ root.addEventListener("submit", async (event) => {
       return;
     }
     if (!project) return;
+    if (form.id === "kinship-form") {
+      kinshipController?.abort();
+      const controller = new AbortController();
+      kinshipController = controller;
+      const data = new FormData(form);
+      const resultPanel = document.querySelector<HTMLElement>("#kinship-results");
+      const cancel = form.querySelector<HTMLButtonElement>("[data-kin-cancel]");
+      if (resultPanel) resultPanel.innerHTML = '<p class="muted" role="status">Percorrendo os vínculos registrados…</p>';
+      if (cancel) cancel.disabled = false;
+      try {
+        const result = await findCommonAncestors(project, String(data.get("personA") ?? ""), String(data.get("personB") ?? ""), { maxDepth: Number(data.get("maxDepth")), maxResults: Number(data.get("maxResults")), signal: controller.signal });
+        if (kinshipController !== controller) return;
+        if (resultPanel) resultPanel.innerHTML = renderKinshipResults(project, result);
+      } finally { if (kinshipController === controller) { kinshipController = undefined; if (cancel) cancel.disabled = true; } }
+      return;
+    }
     if (form.id === "evidence-form") {
       await commitProject(readEvidence(project, form));
       return;

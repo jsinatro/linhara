@@ -296,3 +296,6 @@ h1, h2, h3, h4 { font-family: "Segoe UI", sans-serif; }
   .genealogy { padding:12px; }
   .kin-tools .button { min-height:44px; }
 }
+
+/* Etapa 6: caminhos genealógicos */
+.kinship-summary{margin-top:20px}.kinship-result{border-top:1px solid var(--line);padding:18px 0}.kinship-result h4{margin:0 0 5px}.kinship-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.kinship-columns>div{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-muted)}.kinship-columns h5{margin:0 0 10px}.kinship-path{overflow-wrap:anywhere}.kinship-path ol,.kinship-path ul{padding-left:20px;font-size:13px;line-height:1.55}.kinship-path details{margin:10px 0}.kinship-path summary{cursor:pointer;color:var(--accent)}.kinship-path li{margin:8px 0}@media(max-width:700px){.kinship-columns{grid-template-columns:1fr}}
